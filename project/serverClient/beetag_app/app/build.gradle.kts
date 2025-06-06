@@ -56,6 +56,8 @@ dependencies {
     androidTestImplementation(libs.androidx.ui.test.junit4)
     debugImplementation(libs.androidx.ui.tooling)
     debugImplementation(libs.androidx.ui.test.manifest)
+    implementation("androidx.camera:camera-view:1.4.2")
+    implementation("androidx.media3:media3-common-ktx:1.7.1")
 
     // Retrofit
     implementation(libs.retrofit)

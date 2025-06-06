@@ -1,6 +1,7 @@
 package com.example.beetag_app_new
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -19,7 +20,12 @@ class BeeViewModel : ViewModel() {
     val currentTags = _currentTags.asStateFlow()
 
 
+    private val _bitmaps = MutableStateFlow<List<Bitmap>>(emptyList())
+    val bitmaps = _bitmaps.asStateFlow()
 
+    fun onTakePhoto(bitmap: Bitmap) {
+        _bitmaps.value += bitmap
+    }
 
     fun testApi(context: Context){
         var iStream : InputStream? = null
@@ -35,13 +41,5 @@ class BeeViewModel : ViewModel() {
         viewModelScope.launch {
             _currentTags.value = remoteRepository.getTagsByInputStream(iStream!!)
         }
-
-
-
-
-
-
-
-
     }
 }
