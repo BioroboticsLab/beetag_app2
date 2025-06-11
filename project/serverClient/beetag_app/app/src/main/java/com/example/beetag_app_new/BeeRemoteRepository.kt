@@ -29,6 +29,8 @@ class BeeRemoteRepository (private val api : BeeApi) {
         }
 
     }
+
+
     suspend fun getTagsByInputStream(inputStream : InputStream, type: String = "image/jpeg") : List<ApiTags>{
         val part = MultipartBody.Part.createFormData(
             "file",

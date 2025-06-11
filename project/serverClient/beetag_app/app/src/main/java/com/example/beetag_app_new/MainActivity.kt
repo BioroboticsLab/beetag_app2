@@ -7,11 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
@@ -23,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import com.example.beetag_app_new.API.ApiTags
 
@@ -31,10 +28,17 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-
+            if (!hasRequiredPermissions()) {
+                ActivityCompat.requestPermissions(
+                    this, CAMERAX_PERMISSIONS, 0
+                )
+            }
+            val context = LocalContext.current
             val viewModel = BeeViewModel()
+            CameraScreen(viewModel,context)
 
-            TestContent(Modifier.padding(WindowInsets.systemBars.asPaddingValues()), viewModel)
+
+            //TestContent(Modifier.padding(WindowInsets.systemBars.asPaddingValues()), viewModel)
 
 
         }
@@ -52,8 +56,8 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         private val CAMERAX_PERMISSIONS = arrayOf(
-            Manifest.permission.CAMERA,
-            Manifest.permission.RECORD_AUDIO,
+            android.Manifest.permission.CAMERA,
+            android.Manifest.permission.RECORD_AUDIO,
         )
     }
 }

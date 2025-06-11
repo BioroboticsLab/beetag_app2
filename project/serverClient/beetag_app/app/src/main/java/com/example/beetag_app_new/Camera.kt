@@ -2,8 +2,8 @@ package com.example.beetag_app_new
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Matrix
 import android.util.Log
-import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.ImageProxy
@@ -11,12 +11,20 @@ import androidx.camera.view.CameraController
 import androidx.camera.view.LifecycleCameraController
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.rounded.ArrowDropDown
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material3.BottomSheetScaffold
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -24,18 +32,22 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetScaffoldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.media3.common.util.Log
 import kotlinx.coroutines.launch
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -51,7 +63,7 @@ fun CameraScreen(viewModel: BeeViewModel, applicationContext : Context){
         }
     }
 
-    //val bitmaps by viewModel.bitmaps.collectAsState()
+    val bitmaps by viewModel.bitmaps.collectAsState()
 
     BottomSheetScaffold(
         scaffoldState = scaffoldState,
@@ -75,21 +87,6 @@ fun CameraScreen(viewModel: BeeViewModel, applicationContext : Context){
                     .fillMaxSize()
             )
 
-            IconButton(
-                onClick = {
-                    controller.cameraSelector =
-                        if (controller.cameraSelector == CameraSelector.DEFAULT_BACK_CAMERA) {
-                            CameraSelector.DEFAULT_FRONT_CAMERA
-                        } else CameraSelector.DEFAULT_BACK_CAMERA
-                },
-                modifier = Modifier
-                    .offset(16.dp, 16.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Add,
-                    contentDescription = "Switch camera"
-                )
-            }
 
             Row(
                 modifier = Modifier
@@ -106,21 +103,27 @@ fun CameraScreen(viewModel: BeeViewModel, applicationContext : Context){
                     }
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Add,
+                        imageVector = Icons.Rounded.ArrowDropDown,
                         contentDescription = "Open gallery"
                     )
                 }
+
+
                 IconButton(
                     onClick = {
                         takePhoto(
                             controller = controller,
-                            onPhotoTaken = viewModel::onTakePhoto,
+//                            onPhotoTaken = viewModel::onTakePhoto,
+                            onPhotoTaken = {bitmap,inputStream ->
+                                viewModel.onTakePhoto(bitmap)
+                                viewModel.decodeImage(inputStream)
+                            },
                             applicationContext = applicationContext
                         )
                     }
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Add,
+                        imageVector = Icons.Rounded.FavoriteBorder,
                         contentDescription = "Take photo"
                     )
                 }
@@ -150,11 +153,13 @@ fun CameraPreview(
 private fun takePhoto(
     applicationContext : Context,
     controller: LifecycleCameraController,
-    onPhotoTaken: (Bitmap) -> Unit
+    onPhotoTaken: (Bitmap,InputStream) -> Unit,
+//    outputStream: OutputStream
 ) {
     controller.takePicture(
+//        ImageCapture.OutputFileOptions.Builder(outputStream).build(),
         ContextCompat.getMainExecutor(applicationContext),
-        object : ImageCapture.OnImageCapturedCallback() {
+        object : ImageCapture.OnImageCapturedCallback(){
             override fun onCaptureSuccess(image: ImageProxy) {
                 super.onCaptureSuccess(image)
 
@@ -170,15 +175,28 @@ private fun takePhoto(
                     matrix,
                     true
                 )
+                val bos = ByteArrayOutputStream()
+                rotatedBitmap.compress(Bitmap.CompressFormat.PNG,0,bos)
+                onPhotoTaken(rotatedBitmap,ByteArrayInputStream(bos.toByteArray()))
 
-                onPhotoTaken(rotatedBitmap)
             }
 
             override fun onError(exception: ImageCaptureException) {
                 super.onError(exception)
                 Log.e("Camera", "Couldn't take photo: ", exception)
             }
-        }
+        },
+//        object: ImageCapture.OnImageSavedCallback{
+//            override fun onImageSaved(outputFileResults: ImageCapture.OutputFileResults) {
+//                TODO("Not yet implemented")
+//
+//            }
+//
+//            override fun onError(exception: ImageCaptureException) {
+//                Log.e(this.javaClass.name, "ImageCapture onError : ${exception.message}")
+//            }
+//
+//        }
     )
 }
 
@@ -214,21 +232,4 @@ fun PhotoBottomSheetContent(
             }
         }
     }
-}
-
-
-private fun hasRequiredPermissions(): Boolean {
-    return CAMERAX_PERMISSIONS.all {
-        ContextCompat.checkSelfPermission(
-            applicationContext,
-            it
-        ) == PackageManager.PERMISSION_GRANTED
-    }
-}
-
-companion object {
-    private val CAMERAX_PERMISSIONS = arrayOf(
-        Manifest.permission.CAMERA,
-        Manifest.permission.RECORD_AUDIO,
-    )
 }

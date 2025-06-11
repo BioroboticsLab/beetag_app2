@@ -14,7 +14,7 @@ import java.io.InputStream
 
 class BeeViewModel : ViewModel() {
 
-    val remoteRepository = BeeRemoteRepository(BeeApi)
+    private val remoteRepository = BeeRemoteRepository(BeeApi)
 
     private val _currentTags = MutableStateFlow(emptyList<ApiTags>())
     val currentTags = _currentTags.asStateFlow()
@@ -41,5 +41,12 @@ class BeeViewModel : ViewModel() {
         viewModelScope.launch {
             _currentTags.value = remoteRepository.getTagsByInputStream(iStream!!)
         }
+    }
+
+    fun decodeImage(inputStream : InputStream){
+        viewModelScope.launch{
+            _currentTags.value = remoteRepository.getTagsByInputStream(inputStream)
+        }
+
     }
 }
