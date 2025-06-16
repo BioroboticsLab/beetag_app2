@@ -40,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
@@ -51,7 +52,7 @@ import java.io.InputStream
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CameraScreen(viewModel: BeeViewModel, applicationContext : Context){
+fun CameraScreen(viewModel: BeeViewModel, applicationContext : Context = LocalContext.current){
     val scope = rememberCoroutineScope()
     val scaffoldState = rememberBottomSheetScaffoldState()
     val controller = remember {
@@ -86,8 +87,6 @@ fun CameraScreen(viewModel: BeeViewModel, applicationContext : Context){
                 modifier = Modifier
                     .fillMaxSize()
             )
-
-
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
