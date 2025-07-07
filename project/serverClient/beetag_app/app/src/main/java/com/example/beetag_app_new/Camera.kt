@@ -11,11 +11,11 @@ import androidx.camera.view.CameraController
 import androidx.camera.view.LifecycleCameraController
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
@@ -45,47 +45,47 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.navigation.NavController
+import com.example.beetag_app_new.data.BeeBitmap
 import kotlinx.coroutines.launch
-import java.io.ByteArrayInputStream
-import java.io.ByteArrayOutputStream
-import java.io.InputStream
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CameraScreen(viewModel: BeeViewModel, applicationContext : Context = LocalContext.current){
+fun CameraScreen(viewModel: BeeViewModel ,navController: NavController, onClickOnPicture: (BeeBitmap)->Unit){
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     val scaffoldState = rememberBottomSheetScaffoldState()
     val controller = remember {
-        LifecycleCameraController(applicationContext).apply {
+        LifecycleCameraController(context).apply {
             setEnabledUseCases(
-                CameraController.IMAGE_CAPTURE or
-                        CameraController.VIDEO_CAPTURE
+                CameraController.IMAGE_CAPTURE //or
+//                        CameraController.VIDEO_CAPTURE
             )
         }
     }
 
     val bitmaps by viewModel.bitmaps.collectAsState()
 
+
     BottomSheetScaffold(
         scaffoldState = scaffoldState,
         sheetPeekHeight = 0.dp,
         sheetContent = {
             PhotoBottomSheetContent(
-                bitmaps = bitmaps,
+                beeBitmaps = bitmaps,
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .fillMaxWidth(),
+                onClickOnPicture = onClickOnPicture
             )
         }
     ) { padding ->
         Box(
             modifier = Modifier
-                .fillMaxSize()
                 .padding(padding)
         ) {
             CameraPreview(
                 controller = controller,
-                modifier = Modifier
-                    .fillMaxSize()
+                modifier = Modifier.matchParentSize()
             )
             Row(
                 modifier = Modifier
@@ -113,11 +113,10 @@ fun CameraScreen(viewModel: BeeViewModel, applicationContext : Context = LocalCo
                         takePhoto(
                             controller = controller,
 //                            onPhotoTaken = viewModel::onTakePhoto,
-                            onPhotoTaken = {bitmap,inputStream ->
+                            onPhotoTaken = {bitmap ->
                                 viewModel.onTakePhoto(bitmap)
-                                viewModel.decodeImage(inputStream)
                             },
-                            applicationContext = applicationContext
+                            applicationContext = context
                         )
                     }
                 ) {
@@ -152,7 +151,7 @@ fun CameraPreview(
 private fun takePhoto(
     applicationContext : Context,
     controller: LifecycleCameraController,
-    onPhotoTaken: (Bitmap,InputStream) -> Unit,
+    onPhotoTaken: (Bitmap) -> Unit,
 //    outputStream: OutputStream
 ) {
     controller.takePicture(
@@ -174,9 +173,7 @@ private fun takePhoto(
                     matrix,
                     true
                 )
-                val bos = ByteArrayOutputStream()
-                rotatedBitmap.compress(Bitmap.CompressFormat.PNG,0,bos)
-                onPhotoTaken(rotatedBitmap,ByteArrayInputStream(bos.toByteArray()))
+                onPhotoTaken(rotatedBitmap)
 
             }
 
@@ -202,10 +199,11 @@ private fun takePhoto(
 
 @Composable
 fun PhotoBottomSheetContent(
-    bitmaps: List<Bitmap>,
-    modifier: Modifier = Modifier
+    beeBitmaps: List<BeeBitmap>,
+    modifier: Modifier = Modifier,
+    onClickOnPicture : (BeeBitmap)->Unit
 ) {
-    if(bitmaps.isEmpty()) {
+    if(beeBitmaps.isEmpty()) {
         Box(
             modifier = modifier
                 .padding(16.dp),
@@ -221,12 +219,13 @@ fun PhotoBottomSheetContent(
             contentPadding = PaddingValues(16.dp),
             modifier = modifier
         ) {
-            items(bitmaps) { bitmap ->
+            items(beeBitmaps) { beeBitmap ->
                 Image(
-                    bitmap = bitmap.asImageBitmap(),
+                    bitmap = beeBitmap.bitmap.asImageBitmap(),
                     contentDescription = null,
                     modifier = Modifier
                         .clip(RoundedCornerShape(10.dp))
+                        .clickable {onClickOnPicture(beeBitmap)}
                 )
             }
         }

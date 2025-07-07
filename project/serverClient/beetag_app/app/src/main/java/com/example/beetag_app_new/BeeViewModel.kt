@@ -7,9 +7,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.beetag_app_new.API.ApiTags
 import com.example.beetag_app_new.API.BeeApi
+import com.example.beetag_app_new.data.BeeBitmap
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.io.InputStream
 
 class BeeViewModel : ViewModel() {
@@ -19,12 +22,23 @@ class BeeViewModel : ViewModel() {
     private val _currentTags = MutableStateFlow(emptyList<ApiTags>())
     val currentTags = _currentTags.asStateFlow()
 
-
-    private val _bitmaps = MutableStateFlow<List<Bitmap>>(emptyList())
+    private val _bitmaps = MutableStateFlow<List<BeeBitmap>>(emptyList())
     val bitmaps = _bitmaps.asStateFlow()
 
-    fun onTakePhoto(bitmap: Bitmap) {
-        _bitmaps.value += bitmap
+
+
+    var currentSelectedBitmap : BeeBitmap? = null
+
+
+    fun onTakePhoto(bitmap: Bitmap) : Int {
+        _bitmaps.value += BeeBitmap(bitmap)
+//        _bitmaps.value.add(BeeBitmap(bitmap))
+//        _bitmaps.value = _bitmaps.value
+        return _bitmaps.value.lastIndex
+    }
+
+    fun deleteBeeBitmap(beeBitmap: BeeBitmap){
+        _bitmaps.value -= beeBitmap
     }
 
     fun testApi(context: Context){
@@ -43,10 +57,18 @@ class BeeViewModel : ViewModel() {
         }
     }
 
-    fun decodeImage(inputStream : InputStream){
+    private fun decodeInputStream(inputStream : InputStream) : List<ApiTags>{
+        var tags = emptyList<ApiTags>()
         viewModelScope.launch{
-            _currentTags.value = remoteRepository.getTagsByInputStream(inputStream)
+            tags = remoteRepository.getTagsByInputStream(inputStream)
         }
+        return tags
 
+    }
+
+    fun decodeBeeBitmap(beeBitmap : BeeBitmap){
+        val bos = ByteArrayOutputStream()
+        beeBitmap.bitmap.compress(Bitmap.CompressFormat.PNG,0,bos)
+        beeBitmap.tags = decodeInputStream((ByteArrayInputStream(bos.toByteArray())))
     }
 }
