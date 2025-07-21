@@ -2,26 +2,35 @@ package com.example.beetag_app_new
 
 import android.annotation.SuppressLint
 import android.content.pm.PackageManager
+import android.graphics.BitmapFactory
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AddCircle
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Menu
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
@@ -38,6 +47,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.navigation.NavHostController
@@ -57,8 +69,14 @@ class MainActivity : ComponentActivity() {
                     this, CAMERAX_PERMISSIONS, 0
                 )
             }
+            //TODO: remove. Next line for testing purpose...
+            viewModel.onTakePhoto(BitmapFactory.decodeStream(LocalContext.current.assets.open("beetag_app_reduced.jpg")))
+            viewModel.onTakePhoto(BitmapFactory.decodeStream(LocalContext.current.assets.open("image_reduced.png")))
+
 //            ContentNavigationDrawer(Modifier.padding(WindowInsets.navigationBars.asPaddingValues()))
-            ContentNavigationBar(Modifier.padding(WindowInsets.systemBars.asPaddingValues()),viewModel)
+            ContentNavigationBar(Modifier
+                .padding(WindowInsets.systemBars.asPaddingValues()),
+                viewModel)
             //TestContent(Modifier.padding(WindowInsets.systemBars.asPaddingValues()), viewModel)
 
 
@@ -74,7 +92,6 @@ class MainActivity : ComponentActivity() {
             ) == PackageManager.PERMISSION_GRANTED
         }
     }
-
     companion object {
         private val CAMERAX_PERMISSIONS = arrayOf(
             android.Manifest.permission.CAMERA,
@@ -86,13 +103,13 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun ContentNavigationBar(modifier: Modifier = Modifier,viewModel: BeeViewModel = BeeViewModel()){
     val navController = rememberNavController()
-    val startDestination = Destination.PICTURES
+    val startDestination = Destination.CAMERA
     var selectedDestination by rememberSaveable { mutableIntStateOf(startDestination.ordinal) }
 
     Scaffold(
         modifier = modifier,
         bottomBar = {
-            NavigationBar(windowInsets = WindowInsets.systemBars) {
+            NavigationBar(modifier= Modifier.wrapContentHeight(),windowInsets = WindowInsets.systemBars) {
                 Destination.entries.forEachIndexed { index, destination ->
                     NavigationBarItem(
                         selected = selectedDestination == index,
@@ -112,7 +129,7 @@ fun ContentNavigationBar(modifier: Modifier = Modifier,viewModel: BeeViewModel =
             }
         }
     ) { contentPadding ->
-        AppNavHost(navController, startDestination, modifier = Modifier.padding(contentPadding),viewModel)
+        AppNavHost(Modifier.fillMaxSize().padding(contentPadding),navController, startDestination,viewModel)
     }
 }
 
@@ -157,14 +174,14 @@ enum class Destination(val route: Any,val icon: ImageVector,val label : String){
 
     SETTINGS(Settings,Icons.Rounded.Settings,"Settings"),
     CAMERA(Camera,Icons.Rounded.AddCircle,"Camera"),
-    PICTURES(Pictures,Icons.Rounded.Menu,"Pictures"),
+    PICTURES(Images,Icons.Rounded.Menu,"Images"),
 }
 
 
 @Serializable
 object Camera
 @Serializable
-object Pictures
+object Images
 @Serializable
 object Settings
 @Serializable
@@ -173,9 +190,9 @@ object ImageDetail
 
 @Composable
 fun AppNavHost(
+    modifier: Modifier = Modifier,
     navController: NavHostController,
     startDestination: Destination,
-    modifier: Modifier = Modifier,
     viewModel: BeeViewModel
 ) {
     NavHost(
@@ -183,36 +200,38 @@ fun AppNavHost(
         startDestination = startDestination.route
     ) {
         composable<Camera>{
-
-            CameraScreen(viewModel,navController = navController, onClickOnPicture = {beeBitmap ->
-                viewModel.currentSelectedBitmap = beeBitmap
-                navController.navigate(ImageDetail)}
+            CameraScreen(modifier, viewModel,
+                navController = navController,
             )
         }
-        composable<Pictures>{
-            PicturesScreen(viewModel)
+        composable<Images>{
+            ImageScreen(modifier,viewModel,navController)
         }
         composable<Settings>{
-            SettingsScreen()
+            SettingsScreen(modifier)
         }
         composable<ImageDetail>{
-            ImageDetailScreen(viewModel)
+            ImageDetailScreen(modifier,viewModel) {navController.navigateUp()}
         }
     }
 }
 
 
 @Composable
-fun PicturesScreen(viewModel : BeeViewModel,modifier: Modifier = Modifier) {
+fun ImageScreen(modifier: Modifier, viewModel : BeeViewModel, navController: NavHostController) {
     val beeBitmaps by viewModel.bitmaps.collectAsState()
-    Log.e("PicturesScreen","beeBitmap has ${beeBitmaps.size} elements")
+    Log.d("ImageScreen","beeBitmapList has ${beeBitmaps.size} elements")
 
     LazyVerticalGrid(
-        modifier = Modifier.fillMaxSize(),//.padding(WindowInsets.systemBars.asPaddingValues()),
+        modifier = Modifier.fillMaxWidth(),
         columns = GridCells.Fixed(2)
     ){
         items(beeBitmaps){beeBitmap ->
             Image(
+                modifier = Modifier.clickable {
+                    viewModel.setSelectedBitmap(beeBitmap)
+                    navController.navigate(route = ImageDetail)
+                },
                 bitmap = beeBitmap.bitmap.asImageBitmap(),
                 contentDescription = null
             )
@@ -222,7 +241,7 @@ fun PicturesScreen(viewModel : BeeViewModel,modifier: Modifier = Modifier) {
 
 
 @Composable
-fun SettingsScreen(){
+fun SettingsScreen(modifier: Modifier){
     Column {
         Text(
             modifier = Modifier.align(Alignment.CenterHorizontally),
@@ -232,14 +251,60 @@ fun SettingsScreen(){
 }
 
 @Composable
-fun ImageDetailScreen(viewModel: BeeViewModel = BeeViewModel()){
-    if (viewModel.currentSelectedBitmap != null) Image(
-        bitmap = viewModel.currentSelectedBitmap!!.bitmap.asImageBitmap(),
-        contentDescription = null,
-    )
+fun ImageDetailScreen(modifier: Modifier, viewModel: BeeViewModel = BeeViewModel(), onNavigateUp: ()->Unit){
+    if (viewModel.currentSelectedBitmap != null) {
+        val beeBitmap = viewModel.currentSelectedBitmap
+        val tags = beeBitmap!!.tags
+        Log.d("ImageDetailScreen","Has ${beeBitmap.tags.size} tags \n HasBeenScanned ? ${beeBitmap.hasBeenScanned}")
+        Column{
+            Box(){
+                Image(
+                    modifier = Modifier.fillMaxWidth(),
+                    bitmap = beeBitmap.bitmap.asImageBitmap(),
+                    contentDescription = null,
+                    contentScale = ContentScale.FillWidth
+                )
+                Column(Modifier.align(Alignment.TopEnd).padding(15.dp)) {
+                    IconButton(
+//                        modifier = Modifier.align(Alignment.TopEnd).padding(15.dp),
+                        onClick = { viewModel.decodeBeeBitmap(beeBitmap) }
+                    ) {
+                        Icon(Icons.Rounded.Refresh, "Scan Image")
+                    }
+                    IconButton(
+                        onClick = {
+                            viewModel.deleteBeeBitmap(beeBitmap)
+                            onNavigateUp()
+                        }
+                    ){
+                        Icon(Icons.Rounded.Delete, "Remove Image")
+                    }
+                }
+
+
+            }
+            if(beeBitmap.hasBeenScanned){
+                tags.forEachIndexed(){index, it ->
+
+                    Row{
+                        Column{
+                            Text("Tag $index")
+                            Text("ID: ${it.id}")
+                            Text("Orientation: ${it.orientation}")
+                        }
+                        Column{
+                            Text("xPos: ${it.position.xPos}")
+                            Text("yPos: ${it.position.yPos}")
+                        }
+                    }
+                }
+            }
+
+        }
+    }
     else{
         Log.e("ImageDetailScreen", "No CurrentSelected")
-        rememberNavController().popBackStack()
+        onNavigateUp()
     }
 }
 

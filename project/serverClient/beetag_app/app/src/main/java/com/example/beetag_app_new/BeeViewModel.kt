@@ -17,6 +17,8 @@ import java.io.InputStream
 
 class BeeViewModel : ViewModel() {
 
+
+
     private val remoteRepository = BeeRemoteRepository(BeeApi)
 
     private val _currentTags = MutableStateFlow(emptyList<ApiTags>())
@@ -25,10 +27,12 @@ class BeeViewModel : ViewModel() {
     private val _bitmaps = MutableStateFlow<List<BeeBitmap>>(emptyList())
     val bitmaps = _bitmaps.asStateFlow()
 
-
-
     var currentSelectedBitmap : BeeBitmap? = null
+        private set
 
+    fun setSelectedBitmap(beeBitmap: BeeBitmap){
+        this.currentSelectedBitmap = beeBitmap
+    }
 
     fun onTakePhoto(bitmap: Bitmap) : Int {
         _bitmaps.value += BeeBitmap(bitmap)
@@ -41,6 +45,7 @@ class BeeViewModel : ViewModel() {
         _bitmaps.value -= beeBitmap
     }
 
+    //TODO: remove function
     fun testApi(context: Context){
         var iStream : InputStream? = null
 
@@ -56,19 +61,18 @@ class BeeViewModel : ViewModel() {
             _currentTags.value = remoteRepository.getTagsByInputStream(iStream!!)
         }
     }
-
-    private fun decodeInputStream(inputStream : InputStream) : List<ApiTags>{
-        var tags = emptyList<ApiTags>()
+    //TODO: might have to remove
+    fun decodeInputStream(inputStream : InputStream){
         viewModelScope.launch{
-            tags = remoteRepository.getTagsByInputStream(inputStream)
+            remoteRepository.getTagsByInputStream(inputStream)
         }
-        return tags
-
     }
 
     fun decodeBeeBitmap(beeBitmap : BeeBitmap){
         val bos = ByteArrayOutputStream()
-        beeBitmap.bitmap.compress(Bitmap.CompressFormat.PNG,0,bos)
-        beeBitmap.tags = decodeInputStream((ByteArrayInputStream(bos.toByteArray())))
+        beeBitmap.bitmap.compress(Bitmap.CompressFormat.PNG, 0, bos)
+        viewModelScope.launch {
+            beeBitmap.setTag(remoteRepository.getTagsByInputStream(ByteArrayInputStream(bos.toByteArray())))
+        }
     }
 }
