@@ -9,6 +9,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,9 +28,11 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AddCircle
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Done
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
@@ -37,14 +41,19 @@ import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -208,7 +217,7 @@ fun AppNavHost(
             ImageScreen(modifier,viewModel,navController)
         }
         composable<Settings>{
-            SettingsScreen(modifier)
+            SettingsScreen(modifier,viewModel)
         }
         composable<ImageDetail>{
             ImageDetailScreen(modifier,viewModel) {navController.navigateUp()}
@@ -227,22 +236,42 @@ fun ImageScreen(modifier: Modifier, viewModel : BeeViewModel, navController: Nav
         columns = GridCells.Fixed(2)
     ){
         items(beeBitmaps){beeBitmap ->
-            Image(
-                modifier = Modifier.clickable {
-                    viewModel.setSelectedBitmap(beeBitmap)
-                    navController.navigate(route = ImageDetail)
-                },
-                bitmap = beeBitmap.bitmap.asImageBitmap(),
-                contentDescription = null
-            )
+            Box{
+                Image(
+                    modifier = Modifier.clickable {
+                        viewModel.setSelectedBitmap(beeBitmap)
+                        navController.navigate(route = ImageDetail)
+                    },
+                    bitmap = beeBitmap.bitmap.asImageBitmap(),
+                    contentDescription = null
+                )
+                if(beeBitmap.hasBeenScanned) {
+                    Icon(
+                        Icons.Rounded.Done,
+                        contentDescription = null,
+                        modifier = Modifier.align(Alignment.TopEnd).padding(15.dp).border(2.dp,Color.Green,
+                            RectangleShape).background(Color.LightGray),
+                        tint = Color.Green
+
+                    )
+
+                }
+            }
         }
     }
 }
 
 
 @Composable
-fun SettingsScreen(modifier: Modifier){
+fun SettingsScreen(modifier: Modifier, viewModel: BeeViewModel){
+    var newUrl by remember{ mutableStateOf("https://") }
+    val currentUrl by viewModel.urlState.collectAsState()
     Column {
+        Text("Current URL: ${currentUrl}")
+        Row {
+            TextField(newUrl, {text -> newUrl = text})
+            Button({viewModel.setUrl(newUrl)}){Text("Enter")}
+        }
         Text(
             modifier = Modifier.align(Alignment.CenterHorizontally),
             text = "This is where settings will be."
