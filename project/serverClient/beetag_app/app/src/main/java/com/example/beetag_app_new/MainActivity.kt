@@ -1,63 +1,260 @@
 package com.example.beetag_app_new
 
+import android.annotation.SuppressLint
+import android.content.pm.PackageManager
+import android.graphics.BitmapFactory
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AddCircle
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Done
+import androidx.compose.material.icons.rounded.Menu
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.tooling.preview.Preview
-import com.example.beetag_app_new.API.ApiTags
+import androidx.compose.ui.unit.dp
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import kotlinx.serialization.Serializable
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val viewModel = BeeViewModel()
         enableEdgeToEdge()
         setContent {
-            val viewModel = BeeViewModel()
+            if (!hasRequiredPermissions()) {
+                ActivityCompat.requestPermissions(
+                    this, CAMERAX_PERMISSIONS, 0
+                )
+            }
+            //TODO: remove. Next line for testing purpose...
+            viewModel.onTakePhoto(BitmapFactory.decodeStream(LocalContext.current.assets.open("beetag_app_reduced.jpg")))
+            viewModel.onTakePhoto(BitmapFactory.decodeStream(LocalContext.current.assets.open("image_reduced.png")))
 
-            TestContent(Modifier.padding(WindowInsets.systemBars.asPaddingValues()), viewModel)
+//            ContentNavigationDrawer(Modifier.padding(WindowInsets.navigationBars.asPaddingValues()))
+            ContentNavigationBar(Modifier
+                .padding(WindowInsets.systemBars.asPaddingValues()),
+                viewModel)
+            //TestContent(Modifier.padding(WindowInsets.systemBars.asPaddingValues()), viewModel)
 
 
         }
     }
-}
 
-@Composable
-fun Content(modifier:  Modifier = Modifier, onClick : ()->Unit = {}, tags : List<ApiTags>){
-    val context = LocalContext.current
 
-}
-
-@Composable
-fun TestContent(modifier: Modifier = Modifier, viewModel: BeeViewModel = BeeViewModel()){
-    val context = LocalContext.current
-    val tags by viewModel.currentTags.collectAsState()
-    Column(modifier.fillMaxSize(), verticalArrangement = Arrangement.Top) {
-        Button(modifier = Modifier.align(Alignment.CenterHorizontally), onClick = {viewModel.testApi(context)}) {
-            Text(text = "Test Picture")
+    private fun hasRequiredPermissions(): Boolean {
+        return CAMERAX_PERMISSIONS.all {
+            ContextCompat.checkSelfPermission(
+                applicationContext,
+                it
+            ) == PackageManager.PERMISSION_GRANTED
         }
-        LazyColumn(Modifier.align(Alignment.Start)) {
-            items(tags) { item ->
-                Column {
-                    Text(item.id)
-                    Text(item.orientation)
-                    Text("${item.position.xPos} ---  ${item.position.yPos}")
+    }
+    companion object {
+        private val CAMERAX_PERMISSIONS = arrayOf(
+            android.Manifest.permission.CAMERA,
+            android.Manifest.permission.RECORD_AUDIO,
+        )
+    }
+}
+
+@Composable
+fun ContentNavigationBar(modifier: Modifier = Modifier,viewModel: BeeViewModel = BeeViewModel()){
+    val navController = rememberNavController()
+    val startDestination = Destination.CAMERA
+    var selectedDestination by rememberSaveable { mutableIntStateOf(startDestination.ordinal) }
+
+    Scaffold(
+        modifier = modifier,
+        bottomBar = {
+            NavigationBar(modifier= Modifier.wrapContentHeight(),windowInsets = WindowInsets.systemBars) {
+                Destination.entries.forEachIndexed { index, destination ->
+                    NavigationBarItem(
+                        selected = selectedDestination == index,
+                        onClick = {
+                            navController.navigate(route = destination.route)
+                            selectedDestination = index
+                        },
+                        icon = {
+                            Icon(
+                                destination.icon,
+                                contentDescription = null
+                            )
+                        },
+                        label = { Text(destination.label) }
+                    )
+                }
+            }
+        }
+    ) { contentPadding ->
+        AppNavHost(Modifier.fillMaxSize().padding(contentPadding),navController, startDestination,viewModel)
+    }
+}
+
+@Composable
+fun ContentNavigationDrawer(modifier: Modifier = Modifier){
+    val navController = rememberNavController()
+    val startDestination = Destination.PICTURES
+    var selectedDestination by rememberSaveable { mutableIntStateOf(startDestination.ordinal) }
+
+    Scaffold(modifier = modifier.padding(WindowInsets.systemBars.asPaddingValues())) { contentPadding ->
+        NavigationRail(modifier = Modifier.padding(contentPadding)) {
+            Destination.entries.forEachIndexed { index, destination ->
+                NavigationRailItem(
+                    selected = selectedDestination == index,
+                    onClick = {
+                        navController.navigate(route = destination.route)
+                        selectedDestination = index
+                    },
+                    icon = {
+                        Icon(
+                            destination.icon,
+                            contentDescription = destination.label
+                            )
+                    },
+                    label = {Text(destination.label)}
+                )
+            }
+        }
+//        AppNavHost(navController, startDestination, viewModel = viewModel)
+    }
+}
+
+
+
+
+
+
+
+
+// Navigation relevant
+enum class Destination(val route: Any,val icon: ImageVector,val label : String){
+
+    SETTINGS(Settings,Icons.Rounded.Settings,"Settings"),
+    CAMERA(Camera,Icons.Rounded.AddCircle,"Camera"),
+    PICTURES(Images,Icons.Rounded.Menu,"Images"),
+}
+
+
+@Serializable
+object Camera
+@Serializable
+object Images
+@Serializable
+object Settings
+@Serializable
+object ImageDetail
+
+
+@Composable
+fun AppNavHost(
+    modifier: Modifier = Modifier,
+    navController: NavHostController,
+    startDestination: Destination,
+    viewModel: BeeViewModel
+) {
+    NavHost(
+        navController,
+        startDestination = startDestination.route
+    ) {
+        composable<Camera>{
+            CameraScreen(modifier, viewModel,
+                navController = navController,
+            )
+        }
+        composable<Images>{
+            ImageScreen(modifier,viewModel,navController)
+        }
+        composable<Settings>{
+            SettingsScreen(modifier,viewModel)
+        }
+        composable<ImageDetail>{
+            ImageDetailScreen(modifier,viewModel) {navController.navigateUp()}
+        }
+    }
+}
+
+
+@Composable
+fun ImageScreen(modifier: Modifier, viewModel : BeeViewModel, navController: NavHostController) {
+    val beeBitmaps by viewModel.bitmaps.collectAsState()
+    Log.d("ImageScreen","beeBitmapList has ${beeBitmaps.size} elements")
+
+    LazyVerticalGrid(
+        modifier = Modifier.fillMaxWidth(),
+        columns = GridCells.Fixed(2)
+    ){
+        items(beeBitmaps){beeBitmap ->
+            Box{
+                Image(
+                    modifier = Modifier.clickable {
+                        viewModel.setSelectedBitmap(beeBitmap)
+                        navController.navigate(route = ImageDetail)
+                    },
+                    bitmap = beeBitmap.bitmap.asImageBitmap(),
+                    contentDescription = null
+                )
+                if(beeBitmap.hasBeenScanned) {
+                    Icon(
+                        Icons.Rounded.Done,
+                        contentDescription = null,
+                        modifier = Modifier.align(Alignment.TopEnd).padding(15.dp).border(2.dp,Color.Green,
+                            RectangleShape).background(Color.LightGray),
+                        tint = Color.Green
+
+                    )
+
                 }
             }
         }
@@ -65,9 +262,84 @@ fun TestContent(modifier: Modifier = Modifier, viewModel: BeeViewModel = BeeView
 }
 
 
-@Preview(showBackground = true)
+@Composable
+fun SettingsScreen(modifier: Modifier, viewModel: BeeViewModel){
+    var newUrl by remember{ mutableStateOf("https://") }
+    val currentUrl by viewModel.urlState.collectAsState()
+    Column {
+        Text("Current URL: ${currentUrl}")
+        Row {
+            TextField(newUrl, {text -> newUrl = text})
+            Button({viewModel.setUrl(newUrl)}){Text("Enter")}
+        }
+        Text(
+            modifier = Modifier.align(Alignment.CenterHorizontally),
+            text = "This is where settings will be."
+        )
+    }
+}
+
+@Composable
+fun ImageDetailScreen(modifier: Modifier, viewModel: BeeViewModel = BeeViewModel(), onNavigateUp: ()->Unit){
+    if (viewModel.currentSelectedBitmap != null) {
+        val beeBitmap = viewModel.currentSelectedBitmap
+        val tags = beeBitmap!!.tags
+        Log.d("ImageDetailScreen","Has ${beeBitmap.tags.size} tags \n HasBeenScanned ? ${beeBitmap.hasBeenScanned}")
+        Column{
+            Box(){
+                Image(
+                    modifier = Modifier.fillMaxWidth(),
+                    bitmap = beeBitmap.bitmap.asImageBitmap(),
+                    contentDescription = null,
+                    contentScale = ContentScale.FillWidth
+                )
+                Column(Modifier.align(Alignment.TopEnd).padding(15.dp)) {
+                    IconButton(
+//                        modifier = Modifier.align(Alignment.TopEnd).padding(15.dp),
+                        onClick = { viewModel.decodeBeeBitmap(beeBitmap) }
+                    ) {
+                        Icon(Icons.Rounded.Refresh, "Scan Image")
+                    }
+                    IconButton(
+                        onClick = {
+                            viewModel.deleteBeeBitmap(beeBitmap)
+                            onNavigateUp()
+                        }
+                    ){
+                        Icon(Icons.Rounded.Delete, "Remove Image")
+                    }
+                }
+
+
+            }
+            if(beeBitmap.hasBeenScanned){
+                tags.forEachIndexed(){index, it ->
+
+                    Row{
+                        Column{
+                            Text("Tag $index")
+                            Text("ID: ${it.id}")
+                            Text("Orientation: ${it.orientation}")
+                        }
+                        Column{
+                            Text("xPos: ${it.position.xPos}")
+                            Text("yPos: ${it.position.yPos}")
+                        }
+                    }
+                }
+            }
+
+        }
+    }
+    else{
+        Log.e("ImageDetailScreen", "No CurrentSelected")
+        onNavigateUp()
+    }
+}
+
+
+@SuppressLint("ViewModelConstructorInComposable")
 @Composable
 fun Preview() {
     val viewModel = BeeViewModel()
-    TestContent(Modifier.fillMaxSize(),viewModel)
 }

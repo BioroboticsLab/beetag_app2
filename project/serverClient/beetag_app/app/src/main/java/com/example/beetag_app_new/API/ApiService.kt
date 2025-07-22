@@ -15,7 +15,7 @@ import retrofit2.http.Part
 const val BASE_URL = "http://10.0.2.2:8000"
 
 
-val client: OkHttpClient =
+private val client: OkHttpClient =
     OkHttpClient.Builder().addInterceptor { chain ->
         val newRequest: Request = chain.request().newBuilder()
             .build()
@@ -27,11 +27,13 @@ private val moshi = Moshi.Builder()
     .add(KotlinJsonAdapterFactory())
     .build()
 
-private val retrofit = Retrofit.Builder()
-    .client(client)
-    .addConverterFactory(MoshiConverterFactory.create(moshi))
-    .baseUrl(BASE_URL)
-    .build()
+fun retrofitBuilder(url : String) : Retrofit{
+    return Retrofit.Builder()
+        .client(client)
+        .addConverterFactory(MoshiConverterFactory.create(moshi))
+        .baseUrl(url)
+        .build()
+}
 
 
 interface ApiService {
@@ -42,9 +44,27 @@ interface ApiService {
     ) : ApiResponse
 }
 
+class BeeApi {
+    companion object {
+        var url: String = BASE_URL
+        private set
 
-object BeeApi {
-    val retrofitService: ApiService by lazy {
-        retrofit.create(ApiService::class.java)
+        private var _retrofitService: ApiService? = null
+        val retrofitService: ApiService
+            get() {
+                if (_retrofitService == null) {
+                    _retrofitService = createService()
+                }
+                return _retrofitService!!
+            }
+
+        fun setUrl(newUrl: String) {
+            url = newUrl
+            _retrofitService = createService() // Reinitialisiere Retrofit
+        }
+
+        private fun createService(): ApiService {
+            return retrofitBuilder(url).create(ApiService::class.java)
+        }
     }
 }

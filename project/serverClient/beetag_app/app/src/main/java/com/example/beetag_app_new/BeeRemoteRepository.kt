@@ -10,7 +10,8 @@ import java.io.File
 import java.io.InputStream
 
 
-class BeeRemoteRepository (private val api : BeeApi) {
+
+class BeeRemoteRepository() {
 
     suspend fun getTagsByFile(file: File){
 
@@ -29,6 +30,8 @@ class BeeRemoteRepository (private val api : BeeApi) {
         }
 
     }
+
+
     suspend fun getTagsByInputStream(inputStream : InputStream, type: String = "image/jpeg") : List<ApiTags>{
         val part = MultipartBody.Part.createFormData(
             "file",
@@ -45,8 +48,9 @@ class BeeRemoteRepository (private val api : BeeApi) {
 
         }catch(e: Exception){
             Log.e(this.javaClass.name,"getTagsByFile() failed \n $e")
-            return emptyList<ApiTags>()
+            return emptyList()
         }
+
     }
 
 }
