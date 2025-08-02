@@ -243,7 +243,7 @@ fun ImageScreen(modifier: Modifier, viewModel : BeeViewModel, navController: Nav
                         navController.navigate(route = ImageDetail)
                     },
                     bitmap = beeBitmap.bitmap.asImageBitmap(),
-                    contentDescription = null
+                    contentDescription = null,
                 )
                 if(beeBitmap.hasBeenScanned) {
                     Icon(
@@ -267,7 +267,7 @@ fun SettingsScreen(modifier: Modifier, viewModel: BeeViewModel){
     var newUrl by remember{ mutableStateOf("https://") }
     val currentUrl by viewModel.urlState.collectAsState()
     Column {
-        Text("Current URL: ${currentUrl}")
+        Text("Current URL: $currentUrl")
         Row {
             TextField(newUrl, {text -> newUrl = text})
             Button({viewModel.setUrl(newUrl)}){Text("Enter")}
@@ -293,7 +293,7 @@ fun ImageDetailScreen(modifier: Modifier, viewModel: BeeViewModel = BeeViewModel
                     contentDescription = null,
                     contentScale = ContentScale.FillWidth
                 )
-                Column(Modifier.align(Alignment.TopEnd).padding(15.dp)) {
+                Column(Modifier.align(Alignment.TopEnd).padding(15.dp)){
                     IconButton(
 //                        modifier = Modifier.align(Alignment.TopEnd).padding(15.dp),
                         onClick = { viewModel.decodeBeeBitmap(beeBitmap) }
