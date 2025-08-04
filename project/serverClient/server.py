@@ -48,11 +48,11 @@ def scaleImage(image : cv2.typing.MatLike):
     #no bees found ?
     if(len(res) == 0): 
         print("no bees have been found")
+        print("finish scaleImage")
         return image
     
 
     ## Sort by confidence score
-    # res.sort(key=lambda a,b : 1 if a[1] >= b[1] else -1,reverse=True)
     res.sort(key=lambda resObject: resObject[1])
     res = [x[0] for x in res]
 
