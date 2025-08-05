@@ -8,6 +8,7 @@ import cv2
 from pydantic import BaseModel
 import base64
 import matplotlib.pyplot as plt
+import numpy as np
 
 
 
@@ -27,6 +28,50 @@ import matplotlib.pyplot as plt
 def returnID(id):
     id = [str(int(round(x))) for x in id ]
     return ''.join(id)
+
+def houghScaleImage(image : cv2.typing.MatLike):
+    print("Starting houghScaleImage --")
+    print(f"Image shape {image.shape}")
+
+    image = cv2.medianBlur(image,7)
+    circles = cv2.HoughCircles(image,cv2.HOUGH_GRADIENT,1.2,35,None,80,70,10,120)
+    radi = []
+    # extract the radius
+    for i in circles[0,:]:
+        radi.append(i[2])
+    # remove duplicates / bucket all i
+    radi = list(set(radi))
+    buckets = [[x] for x in radi]
+    for i in range(len(radi)):
+        # bucket all indexes that are within a 5% deviation of each other. Erase all other
+        # [x for x in radi[:i]+radi[i+1] if 0.95 < i/x and i/x < 1.05] ## index seems to be the better idea
+        buckets[i].append([radi[j] for j in range(len(radi)) if  0.95 < radi[i]/radi[j] and radi[i]/radi[j] < 1.05 and i!=j])
+    buckets.sort(key=(lambda a : len(a[1])),reverse=True)
+    print(buckets)
+    for i in buckets:
+        for j in i[1]:
+            for k in buckets:
+                if(k[0] == j):
+                    buckets.remove(k) ##can be done nicer i guess
+                    break
+
+    radi = [x[0] for x in buckets]
+    print(f"Best radii {radi}")
+
+    #TODO: try to scan through all radii.
+
+    # use best one
+
+
+    scale = 32/(2*radi[0])
+    print(f"Scale : {scale}")
+    image = cv2.resize(image,None,fx=scale,fy=scale, interpolation=cv2.INTER_LINEAR)
+    print(f"Image Shape after rescale {image.shape}")
+    print("Finish houghScaleImage --")
+    return image
+
+
+
 
 
 
@@ -53,6 +98,9 @@ async def decode(file : UploadFile):
 
     print("Converting to grayscale --")
     image = cv2.imread(filename,cv2.IMREAD_GRAYSCALE)
+
+    image = houghScaleImage(image)
+
     cv2.imwrite(filename,image)
 
 
