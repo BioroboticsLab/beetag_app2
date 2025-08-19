@@ -78,7 +78,7 @@ class MainActivity : ComponentActivity() {
                     this, CAMERAX_PERMISSIONS, 0
                 )
             }
-            //TODO: remove. Next line for testing purpose...
+            //TODO: remove. Next lines for testing purpose...
             viewModel.onTakePhoto(BitmapFactory.decodeStream(LocalContext.current.assets.open("beetag_app_reduced.jpg")))
             viewModel.onTakePhoto(BitmapFactory.decodeStream(LocalContext.current.assets.open("image_reduced.png")))
 

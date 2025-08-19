@@ -2,4 +2,4 @@
 
 
 
-uvicorn server:app --reload --log-level=debug
+uvicorn server:app --reload --log-level=debug #--host=192.168.0.57

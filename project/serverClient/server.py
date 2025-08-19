@@ -33,30 +33,34 @@ def houghScaleImage(image : cv2.typing.MatLike):
     print("Starting houghScaleImage --")
     print(f"Image shape {image.shape}")
 
-    image = cv2.medianBlur(image,7)
-    circles = cv2.HoughCircles(image,cv2.HOUGH_GRADIENT,1.2,35,None,80,70,10,120)
+    blurImage = cv2.GaussianBlur(image,(19,19),2.3)
+    circles = cv2.HoughCircles(blurImage,cv2.HOUGH_GRADIENT,1.4,max(max(*image.shape)/30,35),None,80,75,20,200)
     radi = []
     # extract the radius
-    for i in circles[0,:]:
-        radi.append(i[2])
-    # remove duplicates / bucket all i
-    radi = list(set(radi))
-    buckets = [[x] for x in radi]
-    for i in range(len(radi)):
-        # bucket all indexes that are within a 5% deviation of each other. Erase all other
-        # [x for x in radi[:i]+radi[i+1] if 0.95 < i/x and i/x < 1.05] ## index seems to be the better idea
-        buckets[i].append([radi[j] for j in range(len(radi)) if  0.95 < radi[i]/radi[j] and radi[i]/radi[j] < 1.05 and i!=j])
-    buckets.sort(key=(lambda a : len(a[1])),reverse=True)
-    print(buckets)
-    for i in buckets:
-        for j in i[1]:
-            for k in buckets:
-                if(k[0] == j):
-                    buckets.remove(k) ##can be done nicer i guess
-                    break
+    if(circles is not None and len(circles[0,:])>0):
+        for i in circles[0,:]:
+            radi.append(i[2])
+        # remove duplicates / bucket all i
+        radi = list(set(radi))
+        buckets = [[x] for x in radi]
+        for i in range(len(radi)):
+            # bucket all indexes that are within a 5% deviation of each other. Erase all other
+            buckets[i].append([radi[j] for j in range(len(radi)) if  0.95 < radi[i]/radi[j] and radi[i]/radi[j] < 1.05 and i!=j])
+        buckets.sort(key=(lambda a : len(a[1])),reverse=True)
+        print(buckets)
+        for i in buckets:
+            for j in i[1]:
+                for k in buckets:
+                    if(k[0] == j):
+                        buckets.remove(k) ##can be done nicer i guess
+                        break
+    else:
+        return image
 
     radi = [x[0] for x in buckets]
     print(f"Best radii {radi}")
+
+
 
     #TODO: try to scan through all radii.
 

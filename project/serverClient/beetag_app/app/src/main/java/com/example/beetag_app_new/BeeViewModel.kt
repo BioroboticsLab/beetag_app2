@@ -17,11 +17,18 @@ import java.io.InputStream
 
 class BeeViewModel : ViewModel() {
 
+    private val _showMessageState = MutableStateFlow(true)
+    val showMessageState = _showMessageState.asStateFlow()
+
+    private val _photoShape = MutableStateFlow(Pair(0,0))
+    val photoShape = _photoShape.asStateFlow()
+
     private val _urlState = MutableStateFlow(BeeApi.url)
     val urlState = _urlState.asStateFlow()
 
     private val remoteRepository = BeeRemoteRepository()
 
+    //TODO: Remove
     private val _currentTags = MutableStateFlow(emptyList<ApiTags>())
     val currentTags = _currentTags.asStateFlow()
 
@@ -30,6 +37,14 @@ class BeeViewModel : ViewModel() {
 
     var currentSelectedBitmap : BeeBitmap? = null
         private set
+
+    fun setShowMessageState(state : Boolean){
+        _showMessageState.value = state
+    }
+
+    fun setPhotoShape(shape : Pair<Int,Int>){
+        _photoShape.value = shape
+    }
 
     fun setUrl(url: String){
         BeeApi.setUrl(url)
