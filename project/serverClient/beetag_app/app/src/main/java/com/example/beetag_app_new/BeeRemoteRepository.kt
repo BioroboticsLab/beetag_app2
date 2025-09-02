@@ -21,14 +21,12 @@ class BeeRemoteRepository() {
             file.name,
             RequestBody.create(MediaType.parse("image/jpeg"),file)
         ).build()
-
         try{
             Log.d(this.javaClass.name,"getTagsByFile() started")
             //currentTags = BeeApi.retrofitService.uploadAndGetTags(body).tags
         }catch(e: Exception){
             Log.e(this.javaClass.name,"getTagsByFile() failed")
         }
-
     }
 
 

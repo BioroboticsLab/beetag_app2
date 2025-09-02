@@ -24,7 +24,6 @@ data class BeeBitmap(val bitmap: Bitmap) {
         this.tags = tags
         hasBeenScanned = true
     }
-
     constructor(bitmap: Bitmap, tags: List<ApiTags>) : this(bitmap){
         this.tags = tags
         this.hasBeenScanned = true

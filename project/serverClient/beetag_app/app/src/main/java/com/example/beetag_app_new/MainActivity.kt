@@ -12,21 +12,28 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AddCircle
+import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Done
 import androidx.compose.material.icons.rounded.Menu
@@ -78,9 +85,18 @@ class MainActivity : ComponentActivity() {
                     this, CAMERAX_PERMISSIONS, 0
                 )
             }
-            //TODO: remove. Next lines for testing purpose...
+            //TODO: remove. Next lines. For testing purpose...
             viewModel.onTakePhoto(BitmapFactory.decodeStream(LocalContext.current.assets.open("beetag_app_reduced.jpg")))
             viewModel.onTakePhoto(BitmapFactory.decodeStream(LocalContext.current.assets.open("image_reduced.png")))
+            viewModel.onTakePhoto(BitmapFactory.decodeStream(LocalContext.current.assets.open("IMG-20250812-WA0056.jpg")))
+            viewModel.onTakePhoto(BitmapFactory.decodeStream(LocalContext.current.assets.open("IMG-20250812-WA0079.jpg")))
+//            viewModel.onTakePhoto(BitmapFactory.decodeStream(LocalContext.current.assets.open("IMG-20250812-WA0142.jpg")))
+//            viewModel.onTakePhoto(BitmapFactory.decodeStream(LocalContext.current.assets.open("IMG-20250812-WA0157.jpg")))
+//            viewModel.onTakePhoto(BitmapFactory.decodeStream(LocalContext.current.assets.open("IMG-20250812-WA0167.jpg")))
+//            viewModel.onTakePhoto(BitmapFactory.decodeStream(LocalContext.current.assets.open("IMG-20250812-WA0178.jpg")))
+
+
+
 
 //            ContentNavigationDrawer(Modifier.padding(WindowInsets.navigationBars.asPaddingValues()))
             ContentNavigationBar(Modifier
@@ -138,7 +154,7 @@ fun ContentNavigationBar(modifier: Modifier = Modifier,viewModel: BeeViewModel =
             }
         }
     ) { contentPadding ->
-        AppNavHost(Modifier.fillMaxSize().padding(contentPadding),navController, startDestination,viewModel)
+        AppNavHost(Modifier.fillMaxSize().padding(bottom = contentPadding.calculateBottomPadding()),navController, startDestination,viewModel)
     }
 }
 
@@ -230,10 +246,13 @@ fun AppNavHost(
 fun ImageScreen(modifier: Modifier, viewModel : BeeViewModel, navController: NavHostController) {
     val beeBitmaps by viewModel.bitmaps.collectAsState()
     Log.d("ImageScreen","beeBitmapList has ${beeBitmaps.size} elements")
-
+//    val gridState = rememberLazyGridState(-1) // as elements are reversed, last is shown initially
     LazyVerticalGrid(
-        modifier = Modifier.fillMaxWidth(),
-        columns = GridCells.Fixed(2)
+//        state = gridState,
+        modifier = modifier,
+        columns = GridCells.Fixed(2),
+        reverseLayout = true,
+        verticalArrangement = Arrangement.Top
     ){
         items(beeBitmaps){beeBitmap ->
             Box{
@@ -247,7 +266,7 @@ fun ImageScreen(modifier: Modifier, viewModel : BeeViewModel, navController: Nav
                 )
                 if(beeBitmap.hasBeenScanned) {
                     Icon(
-                        Icons.Rounded.Done,
+                        if(beeBitmap.tags.isEmpty()) Icons.Rounded.Clear else Icons.Rounded.Done,
                         contentDescription = null,
                         modifier = Modifier.align(Alignment.TopEnd).padding(15.dp).border(2.dp,Color.Green,
                             RectangleShape).background(Color.LightGray),
@@ -267,10 +286,10 @@ fun SettingsScreen(modifier: Modifier, viewModel: BeeViewModel){
     var newUrl by remember{ mutableStateOf("https://") }
     val currentUrl by viewModel.urlState.collectAsState()
     Column {
-        Text("Current URL: ${currentUrl}")
+        Text("Current URL: $currentUrl")
         Row {
             TextField(newUrl, {text -> newUrl = text})
-            Button({viewModel.setUrl(newUrl)}){Text("Enter")}
+            Button({viewModel.setUrl(newUrl)}){Text("Set new URL")}
         }
         Text(
             modifier = Modifier.align(Alignment.CenterHorizontally),
@@ -279,39 +298,77 @@ fun SettingsScreen(modifier: Modifier, viewModel: BeeViewModel){
     }
 }
 
+
 @Composable
 fun ImageDetailScreen(modifier: Modifier, viewModel: BeeViewModel = BeeViewModel(), onNavigateUp: ()->Unit){
     if (viewModel.currentSelectedBitmap != null) {
         val beeBitmap = viewModel.currentSelectedBitmap
         val tags = beeBitmap!!.tags
+        val overLaySize = 40
         Log.d("ImageDetailScreen","Has ${beeBitmap.tags.size} tags \n HasBeenScanned ? ${beeBitmap.hasBeenScanned}")
         Column{
-            Box(){
-                Image(
-                    modifier = Modifier.fillMaxWidth(),
-                    bitmap = beeBitmap.bitmap.asImageBitmap(),
-                    contentDescription = null,
-                    contentScale = ContentScale.FillWidth
-                )
-                Column(Modifier.align(Alignment.TopEnd).padding(15.dp)) {
-                    IconButton(
-//                        modifier = Modifier.align(Alignment.TopEnd).padding(15.dp),
-                        onClick = { viewModel.decodeBeeBitmap(beeBitmap) }
-                    ) {
-                        Icon(Icons.Rounded.Refresh, "Scan Image")
-                    }
-                    IconButton(
-                        onClick = {
-                            viewModel.deleteBeeBitmap(beeBitmap)
-                            onNavigateUp()
+
+                Box(modifier = Modifier
+                    .wrapContentSize()
+                    .aspectRatio(beeBitmap.bitmap.width.toFloat() / beeBitmap.bitmap.height.toFloat())) {
+                    BoxWithConstraints {
+                        val maxWith = this.maxWidth.value
+                        val maxHeight = this.maxHeight.value
+                        Image(
+                            modifier = Modifier.fillMaxSize(),
+                            bitmap = beeBitmap.bitmap.asImageBitmap(),
+                            contentDescription = null,
+                            contentScale = ContentScale.FillBounds
+                        )
+
+
+                        //Paint overlay
+                        beeBitmap.tags.forEachIndexed { index, apiTag ->
+                            val scaledX =
+                                (apiTag.position.xPos.toFloat() / beeBitmap.bitmap.width.toFloat()) * beeBitmap.bitmap.width
+                            val scaledY =
+                                (apiTag.position.yPos.toFloat() / beeBitmap.bitmap.height.toFloat()) * beeBitmap.bitmap.height
+
+                            Row(modifier = Modifier
+                                .wrapContentSize()
+                                .offset(
+                                    x = (scaledX / beeBitmap.bitmap.width * maxWith - overLaySize / 2).dp,
+                                    y = (scaledY / beeBitmap.bitmap.height * maxHeight - overLaySize / 2).dp
+                                )) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(overLaySize.dp)
+                                        .border(2.dp, Color.Red, CircleShape)
+                                ) {
+                                }
+                                Text(
+                                    modifier = Modifier.align(Alignment.Bottom),
+                                    text = index.toString(),
+                                    color = Color.Cyan
+
+                                )
+                            }
                         }
-                    ){
-                        Icon(Icons.Rounded.Delete, "Remove Image")
+
+                        Column(Modifier.align(Alignment.TopEnd).padding(15.dp)) {
+                            IconButton(
+                                //                        modifier = Modifier.align(Alignment.TopEnd).padding(15.dp),
+                                onClick = { viewModel.decodeBeeBitmap(beeBitmap) }
+                            ) {
+                                Icon(Icons.Rounded.Refresh, "Scan Image")
+                            }
+                            IconButton(
+                                onClick = {
+                                    viewModel.deleteBeeBitmap(beeBitmap)
+                                    onNavigateUp()
+                                }
+                            ) {
+                                Icon(Icons.Rounded.Delete, "Remove Image")
+                            }
+                        }
                     }
                 }
 
-
-            }
             if(beeBitmap.hasBeenScanned){
                 tags.forEachIndexed(){index, it ->
 
@@ -328,7 +385,6 @@ fun ImageDetailScreen(modifier: Modifier, viewModel: BeeViewModel = BeeViewModel
                     }
                 }
             }
-
         }
     }
     else{

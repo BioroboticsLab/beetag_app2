@@ -21,10 +21,12 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.AddCircle
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -46,6 +48,9 @@ import androidx.core.graphics.scale
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.NavController
 import kotlin.math.round
+
+//Size of the final picture
+const val FINALWIDTH = 600f
 
 @Composable
 fun CameraScreen(modifier : Modifier = Modifier, viewModel: BeeViewModel ,navController: NavController){
@@ -94,24 +99,40 @@ fun CameraScreen(modifier : Modifier = Modifier, viewModel: BeeViewModel ,navCon
                 }
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.FavoriteBorder,
-                    contentDescription = "Take photo"
+                    modifier = Modifier.size(100.dp),
+                    imageVector = Icons.Rounded.AddCircle,
+                    contentDescription = "Take photo",
                 )
             }
         }
-        //TODO: Set size according to scale
-        Canvas(Modifier.align(Alignment.Center).fillMaxWidth(38f/800f).fillMaxHeight()){
-            drawCircle(
-                color = Color.Cyan,
-                style = Stroke(4.0f),
+        IconButton(
+            modifier = Modifier.align(Alignment.TopEnd),
+            onClick = {viewModel.setShowMessageState(true)}
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Info,
+                contentDescription = "Information"
                 )
+        }
+
+        Canvas(Modifier.align(Alignment.Center).fillMaxWidth(30f/ FINALWIDTH).fillMaxHeight()){
+            drawCircle(
+                color = Color.Green,
+                style = Stroke(2.5f),
+                )
+        }
+        Canvas(Modifier.align(Alignment.Center).fillMaxWidth(120f/ FINALWIDTH).fillMaxHeight()){
+            drawCircle(
+                color = Color.Red,
+                style = Stroke(2.5f),
+            )
         }
         if(showMessageState){
             InfoMessage() {
                 if(imageShape.first == 0 && imageShape.second == 0) {
                     takePhoto(context, controller) { bitmap -> viewModel.setPhotoShape(Pair(bitmap.width, bitmap.height))}
-                    viewModel.setShowMessageState(false)
                 }
+                viewModel.setShowMessageState(false)
             }
         }
     }
@@ -128,10 +149,22 @@ fun InfoMessage(modifier : Modifier = Modifier, onClick : () -> Unit){
         Column(Modifier
             .background(Color.LightGray, shape = RoundedCornerShape(12.dp))
             .wrapContentHeight()
-            .fillMaxWidth(0.8f)
+            .fillMaxWidth(0.9f)
             .padding(5.dp)
         ){
-            Text("Tips:")
+            Text(
+                "Tips: \n" +
+                        "The app is looking for circular shapes to predetermine the tags location and size.\n" +
+                        "- Make sure the tag is in focus. \n" +
+                        "- Try to reduce having circular shapes in the pictures taken. \n" +
+                        "- Try to reduce noise or grainy patches in background. \n" +
+                        "- Try to keep a strong contrast between tags and background. \n" +
+                        "- Try to keep tag size within the small (green) and big (red) circle. \n" +
+                        "  No need to keep the tag inside the circles. \n"
+
+
+
+            )
             Button(
                 modifier = Modifier.align(Alignment.End),
                 onClick = onClick
@@ -166,6 +199,7 @@ private fun takePhoto(
     applicationContext : Context,
     controller: LifecycleCameraController,
     onPhotoTaken: (Bitmap) -> Unit,
+
 //    outputStream: OutputStream
 ) {
     controller.takePicture(
@@ -176,17 +210,16 @@ private fun takePhoto(
                 super.onCaptureSuccess(image)
 
 
-                //TODO: Prescale image to abt. 1000 px wide
+                //TODO: Prescale image to abt. 800 px wide
                 val width : Int
                 var newShape : Pair<Int,Int>
 
                 if(image.imageInfo.rotationDegrees in arrayOf(90,270)){
                     width = image.height
-                }
-                else{width = image.width}
+                }else{width = image.width}
 
 
-                val scale = 800f.div(width.toFloat())
+                val scale = FINALWIDTH.div(width.toFloat())
 
                 newShape = Pair(round(image.width.toFloat() * scale).toInt(),round(image.height.toFloat() * scale).toInt())
 

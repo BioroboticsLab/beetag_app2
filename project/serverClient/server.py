@@ -26,15 +26,17 @@ import numpy as np
 
 
 def returnID(id):
-    id = [str(int(round(x))) for x in id ]
-    return ''.join(id)
+    chLst = [str(int(round(x))) for x in id ]
+    binString = ''.join(chLst)
+    id = int(binString,2)
+    return id
 
 def houghScaleImage(image : cv2.typing.MatLike):
     print("Starting houghScaleImage --")
     print(f"Image shape {image.shape}")
 
     blurImage = cv2.GaussianBlur(image,(19,19),2.3)
-    circles = cv2.HoughCircles(blurImage,cv2.HOUGH_GRADIENT,1.4,max(max(*image.shape)/30,35),None,80,75,20,200)
+    circles = cv2.HoughCircles(blurImage,cv2.HOUGH_GRADIENT,1.4,max(max(*image.shape)/30,35),None,80,75,20,150)
     radi = []
     # extract the radius
     if(circles is not None and len(circles[0,:])>0):
@@ -55,7 +57,8 @@ def houghScaleImage(image : cv2.typing.MatLike):
                         buckets.remove(k) ##can be done nicer i guess
                         break
     else:
-        return image
+        print("no circles found. Returning image.")
+        return (image,1)
 
     radi = [x[0] for x in buckets]
     print(f"Best radii {radi}")
@@ -72,7 +75,7 @@ def houghScaleImage(image : cv2.typing.MatLike):
     image = cv2.resize(image,None,fx=scale,fy=scale, interpolation=cv2.INTER_LINEAR)
     print(f"Image Shape after rescale {image.shape}")
     print("Finish houghScaleImage --")
-    return image
+    return (image,scale)
 
 
 
@@ -103,7 +106,7 @@ async def decode(file : UploadFile):
     print("Converting to grayscale --")
     image = cv2.imread(filename,cv2.IMREAD_GRAYSCALE)
 
-    image = houghScaleImage(image)
+    image,scale = houghScaleImage(image)
 
     cv2.imwrite(filename,image)
 
@@ -120,14 +123,14 @@ async def decode(file : UploadFile):
 
 
     n = len(results[IDs])
-    response = {'nTags':n, 'tags':[{'id': returnID(results[IDs][i]), 'position' : {'xPos': int(round(results[Positions][i,1])), 'yPos' : int(round(results[Positions][i,0]))}, 'orientation' : str(results[Orientations][i][0])} for i in range(n)]}
+    response = {'nTags':n, 'tags':[{'id': returnID(results[IDs][i]), 'position' : {'xPos': int(round(results[Positions][i,1]/scale)), 'yPos' : int(round(results[Positions][i,0]/scale))}, 'orientation' : str(results[Orientations][i][0])} for i in range(n)]}
     
 
 
     # response['tags'] = [Tag(returnID(results[IDs][i]),results[Positions][i],results[Orientations][i]) for i in range(n)]
     fig, ax = plt.subplots(figsize=(25, 10))
     ax.imshow(image,cmap='gray')
-    plt.scatter([x['position']['xPos'] for x in response['tags']], [y['position']['yPos'] for y in response['tags']], s=10, c='red', marker='o',alpha=0.3)
+    plt.scatter([x['position']['xPos']*scale for x in response['tags']], [y['position']['yPos']*scale for y in response['tags']], s=10, c='red', marker='o',alpha=0.3)
     plt.show()
 
 
