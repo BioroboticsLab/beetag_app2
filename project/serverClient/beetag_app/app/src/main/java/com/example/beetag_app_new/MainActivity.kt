@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -66,6 +67,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.navigation.NavHostController
@@ -265,12 +267,17 @@ fun ImageScreen(modifier: Modifier, viewModel : BeeViewModel, navController: Nav
                     contentDescription = null
                 )
                 if(beeBitmap.hasBeenScanned) {
+                    val (color, icon) =
+                        if (beeBitmap.tags.isEmpty())
+                            Color.Red to Icons.Rounded.Clear
+                        else
+                            Color.Green to Icons.Rounded.Done
                     Icon(
-                        if(beeBitmap.tags.isEmpty()) Icons.Rounded.Clear else Icons.Rounded.Done,
+                        icon,
                         contentDescription = null,
-                        modifier = Modifier.align(Alignment.TopEnd).padding(15.dp).border(2.dp,Color.Green,
+                        modifier = Modifier.align(Alignment.TopEnd).padding(15.dp).border(2.dp,color,
                             RectangleShape).background(Color.LightGray),
-                        tint = Color.Green
+                        tint = color
 
                     )
 
@@ -283,7 +290,7 @@ fun ImageScreen(modifier: Modifier, viewModel : BeeViewModel, navController: Nav
 
 @Composable
 fun SettingsScreen(modifier: Modifier, viewModel: BeeViewModel){
-    var newUrl by remember{ mutableStateOf("https://") }
+    var newUrl by remember{ mutableStateOf("https://:8000") }
     val currentUrl by viewModel.urlState.collectAsState()
     Column {
         Text("Current URL: $currentUrl")
@@ -305,6 +312,7 @@ fun ImageDetailScreen(modifier: Modifier, viewModel: BeeViewModel = BeeViewModel
         val beeBitmap = viewModel.currentSelectedBitmap
         val tags = beeBitmap!!.tags
         val overLaySize = 40
+        var selectedTagIndex by remember{ mutableIntStateOf(0) }
         Log.d("ImageDetailScreen","Has ${beeBitmap.tags.size} tags \n HasBeenScanned ? ${beeBitmap.hasBeenScanned}")
         Column{
 
@@ -338,7 +346,11 @@ fun ImageDetailScreen(modifier: Modifier, viewModel: BeeViewModel = BeeViewModel
                                 Box(
                                     modifier = Modifier
                                         .size(overLaySize.dp)
-                                        .border(2.dp, Color.Red, CircleShape)
+                                        .border(
+                                            2.dp,
+                                            if(selectedTagIndex == index) Color.Cyan else Color.Red,
+                                            CircleShape
+                                        )
                                 ) {
                                 }
                                 Text(
@@ -370,9 +382,20 @@ fun ImageDetailScreen(modifier: Modifier, viewModel: BeeViewModel = BeeViewModel
                 }
 
             if(beeBitmap.hasBeenScanned){
+                if(beeBitmap.tags.isEmpty()){
+                    Text(
+                        modifier = Modifier.align(Alignment.CenterHorizontally),
+                        text = "Has been scanned and no tags have been discovered",
+                        fontSize = 15.sp,
+                        color = Color.Red
+                    )
+                }
                 tags.forEachIndexed(){index, it ->
-
-                    Row{
+                    Row(modifier =
+                        Modifier
+                            .clickable{selectedTagIndex = index}
+                            .fillMaxWidth()
+                    ) {
                         Column{
                             Text("Tag $index")
                             Text("ID: ${it.id}")

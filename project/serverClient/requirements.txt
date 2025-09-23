@@ -1,0 +1,9 @@
+cachetools==5.5.2
+fastapi==0.115.12
+Flask==3.1.0
+imageio==2.37.0
+matplotlib==3.10.1
+numpy==1.26.4
+pydantic==2.11.2
+supervision==0.25.1
+uvicorn==0.34.0

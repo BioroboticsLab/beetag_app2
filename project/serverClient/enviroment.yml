@@ -1,0 +1,32 @@
+name: beesbook
+channels:
+  - nvidia
+  - conda-forge
+  - https://repo.anaconda.com/pkgs/main
+  - https://repo.anaconda.com/pkgs/r
+dependencies:
+  - python=3.12
+  - jupyter
+  - tqdm
+  - dill
+  - numpy
+  - matplotlib
+  - seaborn
+  - jupyterlab
+  - chardet
+  - scipy
+  - ffmpeg
+  - lapack
+  - sqlite
+  - blas
+  # - nvidia/label/cuda-12.4.1::cuda
+  # - nvidia/label/cuda-12.4.1::cuda-toolkit
+  # - cudnn==9.3.0.75
+  # - pytorch-cuda=12.4
+  # - torchaudio
+  # - pytorch
+  # - torchvision
+  # - conda-forge::tensorflow-gpu
+  - scikit-learn=1.5.2
+  - xgboost
+prefix: /home/june8/miniconda3/envs/beesbook

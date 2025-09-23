@@ -17,7 +17,8 @@ data class BeeBitmap(val bitmap: Bitmap) {
 
     var tags by mutableStateOf(emptyList<ApiTags>())
         private set
-    var hasBeenScanned : Boolean = false
+
+    var hasBeenScanned by mutableStateOf(false)
         private set
 
     fun setTag(tags : List<ApiTags>){
