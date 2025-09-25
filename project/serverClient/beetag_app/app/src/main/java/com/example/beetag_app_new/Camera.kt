@@ -50,7 +50,7 @@ import androidx.navigation.NavController
 import kotlin.math.round
 
 //Size of the final picture
-const val FINALWIDTH = 600f
+const val FINALWIDTH = 800f
 
 @Composable
 fun CameraScreen(modifier : Modifier = Modifier, viewModel: BeeViewModel ,navController: NavController){
