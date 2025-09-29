@@ -9,6 +9,8 @@ from pydantic import BaseModel
 import base64
 import matplotlib.pyplot as plt
 import numpy as np
+from bb_utils.ids import BeesbookID
+from bb_binary import binary_id_to_int
 
 
 
@@ -31,12 +33,18 @@ def returnID(id):
     id = int(binString,2)
     return id
 
+def returnIDs(probabilities):
+    # print(probabilities)
+    bits = (np.array(probabilities) > 0.5).astype(int)
+    return BeesbookID.from_bb_binary(bits)
+
+
 def houghScaleImage(image : cv2.typing.MatLike):
     print("Starting houghScaleImage --")
     print(f"Image shape {image.shape}")
 
-    blurImage = cv2.GaussianBlur(image,(7,7),1.5)
-    circles = cv2.HoughCircles(blurImage,cv2.HOUGH_GRADIENT,1.35,100,None,300,30,5,60)
+    blurImage = cv2.GaussianBlur(image,(5,5),1)
+    circles = cv2.HoughCircles(blurImage,cv2.HOUGH_GRADIENT,1.3,80,None,350,30,5,60)
     radi = []
     # extract the radius
     if(circles is not None and len(circles[0,:])>0):
@@ -54,7 +62,7 @@ def houghScaleImage(image : cv2.typing.MatLike):
             for j in i[1]:
                 for k in buckets:
                     if(k[0] == j):
-                        buckets.remove(k) ##can be done nicer i guess
+                        buckets.remove(k) ##can be done more efficient
                         break
     else:
         print("no circles found. Returning image.")
@@ -123,8 +131,9 @@ async def decode(file : UploadFile):
 
 
     n = len(results[IDs])
-    response = {'nTags':n, 'tags':[{'id': returnID(results[IDs][i]), 'position' : {'xPos': int(round(results[Positions][i,1]/scale)), 'yPos' : int(round(results[Positions][i,0]/scale))}, 'orientation' : str(results[Orientations][i][0])} for i in range(n)]}
-    
+    # response = {'nTags':n, 'tags':[{'id': returnID(results[IDs][i]), 'position' : {'xPos': int(round(results[Positions][i,1]/scale)), 'yPos' : int(round(results[Positions][i,0]/scale))}, 'orientation' : str(results[Orientations][i][0])} for i in range(n)]}
+    response = {'nTags':n, 'tags':[{'id': binary_id_to_int(results[IDs][i]), 'position' : {'xPos': int(round(results[Positions][i,1]/scale)), 'yPos' : int(round(results[Positions][i,0]/scale))}, 'orientation' : str(results[Orientations][i][0])} for i in range(n)]}
+
 
 
     # response['tags'] = [Tag(returnID(results[IDs][i]),results[Positions][i],results[Orientations][i]) for i in range(n)]

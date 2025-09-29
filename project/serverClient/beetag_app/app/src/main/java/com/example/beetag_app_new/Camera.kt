@@ -46,14 +46,13 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.scale
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.navigation.NavController
 import kotlin.math.round
 
 //Size of the final picture
 const val FINALWIDTH = 800f
 
 @Composable
-fun CameraScreen(modifier : Modifier = Modifier, viewModel: BeeViewModel ,navController: NavController){
+fun CameraScreen(modifier : Modifier = Modifier, viewModel: BeeViewModel , onPhotoTakenNavigate: () -> Unit){
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val controller = remember {
@@ -92,7 +91,8 @@ fun CameraScreen(modifier : Modifier = Modifier, viewModel: BeeViewModel ,navCon
                         controller = controller,
 //                            onPhotoTaken = viewModel::onTakePhoto,
                         onPhotoTaken = {bitmap ->
-                            viewModel.onTakePhoto(bitmap)
+                            viewModel.setSelectedBitmap(viewModel.onTakePhoto(bitmap))
+                            onPhotoTakenNavigate()
                         },
                         applicationContext = context
                     )
@@ -129,7 +129,7 @@ fun CameraScreen(modifier : Modifier = Modifier, viewModel: BeeViewModel ,navCon
         }
         if(showMessageState){
             InfoMessage() {
-                if(imageShape.first == 0 && imageShape.second == 0) {
+                if(imageShape == Pair(0,0)) {
                     takePhoto(context, controller) { bitmap -> viewModel.setPhotoShape(Pair(bitmap.width, bitmap.height))}
                 }
                 viewModel.setShowMessageState(false)
@@ -198,39 +198,41 @@ fun CameraPreview(
 private fun takePhoto(
     applicationContext : Context,
     controller: LifecycleCameraController,
-    onPhotoTaken: (Bitmap) -> Unit,
-
-//    outputStream: OutputStream
+    imageShape: Pair<Int,Int> = Pair(0,0),
+    onPhotoTaken: (Bitmap) -> Unit
 ) {
     controller.takePicture(
-//        ImageCapture.OutputFileOptions.Builder(outputStream).build(),
         ContextCompat.getMainExecutor(applicationContext),
         object : ImageCapture.OnImageCapturedCallback(){
             override fun onCaptureSuccess(image: ImageProxy) {
                 super.onCaptureSuccess(image)
 
 
-                //TODO: Prescale image to abt. 800 px wide
-                val width : Int
-                var newShape : Pair<Int,Int>
+                val newShape : Pair<Int,Int>
+                val scale : Float
 
-                if(image.imageInfo.rotationDegrees in arrayOf(90,270)){
-                    width = image.height
-                }else{width = image.width}
+                val width : Int = if(image.imageInfo.rotationDegrees in arrayOf(90,270)){
+                    image.height
+                }else{
+                    image.width
+                }
 
 
-                val scale = FINALWIDTH.div(width.toFloat())
-
-                newShape = Pair(round(image.width.toFloat() * scale).toInt(),round(image.height.toFloat() * scale).toInt())
+                if(imageShape == Pair(0,0)) {
+                    scale = FINALWIDTH.div(width.toFloat())
+                    newShape = Pair(
+                        round(image.width.toFloat() * scale).toInt(),
+                        round(image.height.toFloat() * scale).toInt()
+                    )
+                    Log.d("takePhoto()","Scale: $scale \n oldShape: ${image.width} ${image.height} \n newShape ${newShape.first} ${newShape.second}")
+                } else {newShape = imageShape}
 
                 val imageBm = image.toBitmap().scale(newShape.first,newShape.second)
-
-                Log.d("takePhoto()","Scale: ${scale} \n oldShape: ${image.width} ${image.height} \n newShape ${newShape.first} ${newShape.second}")
-
 
                 val matrix = Matrix().apply {
                     postRotate(image.imageInfo.rotationDegrees.toFloat())
                 }
+
                 val rotatedBitmap = Bitmap.createBitmap(
                     imageBm,
                     0,
@@ -240,15 +242,7 @@ private fun takePhoto(
                     matrix,
                     true
                 )
-//                val rotatedBitmap = Bitmap.createBitmap(
-//                    image.toBitmap(),
-//                    0,
-//                    0,
-//                    image.width,
-//                    image.height,
-//                    matrix,
-//                    true
-//                )
+
                 onPhotoTaken(rotatedBitmap)
             }
 

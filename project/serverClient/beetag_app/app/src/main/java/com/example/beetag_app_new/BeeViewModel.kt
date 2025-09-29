@@ -1,11 +1,8 @@
 package com.example.beetag_app_new
 
-import android.content.Context
 import android.graphics.Bitmap
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.beetag_app_new.API.ApiTags
 import com.example.beetag_app_new.API.BeeApi
 import com.example.beetag_app_new.data.BeeBitmap
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -13,7 +10,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
-import java.io.InputStream
 
 class BeeViewModel : ViewModel() {
 
@@ -27,10 +23,6 @@ class BeeViewModel : ViewModel() {
     val urlState = _urlState.asStateFlow()
 
     private val remoteRepository = BeeRemoteRepository()
-
-    //TODO: Remove
-    private val _currentTags = MutableStateFlow(emptyList<ApiTags>())
-    val currentTags = _currentTags.asStateFlow()
 
     private val _bitmaps = MutableStateFlow<List<BeeBitmap>>(emptyList())
     val bitmaps = _bitmaps.asStateFlow()
@@ -55,38 +47,14 @@ class BeeViewModel : ViewModel() {
         this.currentSelectedBitmap = beeBitmap
     }
 
-    fun onTakePhoto(bitmap: Bitmap) : Int {
-        _bitmaps.value += BeeBitmap(bitmap)
-//        _bitmaps.value.add(BeeBitmap(bitmap))
-//        _bitmaps.value = _bitmaps.value
-        return _bitmaps.value.lastIndex
+    fun onTakePhoto(bitmap: Bitmap) : BeeBitmap {
+        val bbm = BeeBitmap(bitmap)
+        _bitmaps.value += bbm
+        return bbm
     }
 
     fun deleteBeeBitmap(beeBitmap: BeeBitmap){
         _bitmaps.value -= beeBitmap
-    }
-
-    //TODO: remove function
-    fun testApi(context: Context){
-        var iStream : InputStream? = null
-
-        try {
-            iStream = context.assets.open("beetag_app_reduced.jpg")
-
-        }catch(e: Exception){
-            Log.e(this.javaClass.name,"could not open file")
-
-        }
-
-        viewModelScope.launch {
-            _currentTags.value = remoteRepository.getTagsByInputStream(iStream!!)
-        }
-    }
-    //TODO: might have to remove
-    fun decodeInputStream(inputStream : InputStream){
-        viewModelScope.launch{
-            remoteRepository.getTagsByInputStream(inputStream)
-        }
     }
 
     fun decodeBeeBitmap(beeBitmap : BeeBitmap){

@@ -28,9 +28,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AddCircle
@@ -51,11 +54,13 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -74,6 +79,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
 class MainActivity : ComponentActivity() {
@@ -88,18 +94,12 @@ class MainActivity : ComponentActivity() {
                 )
             }
             //TODO: remove. Next lines. For testing purpose...
-            viewModel.onTakePhoto(BitmapFactory.decodeStream(LocalContext.current.assets.open("beetag_app_reduced.jpg")))
-            viewModel.onTakePhoto(BitmapFactory.decodeStream(LocalContext.current.assets.open("image_reduced.png")))
-            viewModel.onTakePhoto(BitmapFactory.decodeStream(LocalContext.current.assets.open("IMG-20250812-WA0056.jpg")))
-            viewModel.onTakePhoto(BitmapFactory.decodeStream(LocalContext.current.assets.open("IMG-20250812-WA0079.jpg")))
-//            viewModel.onTakePhoto(BitmapFactory.decodeStream(LocalContext.current.assets.open("IMG-20250812-WA0142.jpg")))
-//            viewModel.onTakePhoto(BitmapFactory.decodeStream(LocalContext.current.assets.open("IMG-20250812-WA0157.jpg")))
-//            viewModel.onTakePhoto(BitmapFactory.decodeStream(LocalContext.current.assets.open("IMG-20250812-WA0167.jpg")))
-//            viewModel.onTakePhoto(BitmapFactory.decodeStream(LocalContext.current.assets.open("IMG-20250812-WA0178.jpg")))
-
-
-
-
+            for(i in 1..20) {
+                viewModel.onTakePhoto(BitmapFactory.decodeStream(LocalContext.current.assets.open("testset/$i.jpg")))
+            }
+            for(i in 1..8) {
+                viewModel.onTakePhoto(BitmapFactory.decodeStream(LocalContext.current.assets.open("testset_bucket/$i.jpg")))
+            }
 //            ContentNavigationDrawer(Modifier.padding(WindowInsets.navigationBars.asPaddingValues()))
             ContentNavigationBar(Modifier
                 .padding(WindowInsets.systemBars.asPaddingValues()),
@@ -228,7 +228,7 @@ fun AppNavHost(
     ) {
         composable<Camera>{
             CameraScreen(modifier, viewModel,
-                navController = navController,
+                {navController.navigate(ImageDetail)},
             )
         }
         composable<Images>{
@@ -313,13 +313,15 @@ fun ImageDetailScreen(modifier: Modifier, viewModel: BeeViewModel = BeeViewModel
         val tags = beeBitmap!!.tags
         val overLaySize = 40
         var selectedTagIndex by remember{ mutableIntStateOf(0) }
+        val listState = rememberLazyListState()
+        val scope = rememberCoroutineScope()
         Log.d("ImageDetailScreen","Has ${beeBitmap.tags.size} tags \n HasBeenScanned ? ${beeBitmap.hasBeenScanned}")
         Column{
 
                 Box(modifier = Modifier
                     .wrapContentSize()
                     .aspectRatio(beeBitmap.bitmap.width.toFloat() / beeBitmap.bitmap.height.toFloat())) {
-                    BoxWithConstraints {
+                    BoxWithConstraints{
                         val maxWith = this.maxWidth.value
                         val maxHeight = this.maxHeight.value
                         Image(
@@ -342,7 +344,13 @@ fun ImageDetailScreen(modifier: Modifier, viewModel: BeeViewModel = BeeViewModel
                                 .offset(
                                     x = (scaledX / beeBitmap.bitmap.width * maxWith - overLaySize / 2).dp,
                                     y = (scaledY / beeBitmap.bitmap.height * maxHeight - overLaySize / 2).dp
-                                )) {
+                                )
+                                .clickable {
+                                    selectedTagIndex = index
+                                    scope.launch{listState.animateScrollToItem(selectedTagIndex)}
+                                    Log.d("Detailview - Overlay", "Clicking detected index $index")
+                                }
+                            ) {
                                 Box(
                                     modifier = Modifier
                                         .size(overLaySize.dp)
@@ -364,7 +372,6 @@ fun ImageDetailScreen(modifier: Modifier, viewModel: BeeViewModel = BeeViewModel
 
                         Column(Modifier.align(Alignment.TopEnd).padding(15.dp)) {
                             IconButton(
-                                //                        modifier = Modifier.align(Alignment.TopEnd).padding(15.dp),
                                 onClick = { viewModel.decodeBeeBitmap(beeBitmap) }
                             ) {
                                 Icon(Icons.Rounded.Refresh, "Scan Image")
@@ -381,8 +388,8 @@ fun ImageDetailScreen(modifier: Modifier, viewModel: BeeViewModel = BeeViewModel
                     }
                 }
 
-            if(beeBitmap.hasBeenScanned){
-                if(beeBitmap.tags.isEmpty()){
+            if(beeBitmap.hasBeenScanned) {
+                if (beeBitmap.tags.isEmpty()) {
                     Text(
                         modifier = Modifier.align(Alignment.CenterHorizontally),
                         text = "Has been scanned and no tags have been discovered",
@@ -390,24 +397,32 @@ fun ImageDetailScreen(modifier: Modifier, viewModel: BeeViewModel = BeeViewModel
                         color = Color.Red
                     )
                 }
-                tags.forEachIndexed(){index, it ->
-                    Row(modifier =
-                        Modifier
-                            .clickable{selectedTagIndex = index}
-                            .fillMaxWidth()
-                    ) {
-                        Column{
-                            Text("Tag $index")
-                            Text("ID: ${it.id}")
-                            Text("Orientation: ${it.orientation}")
-                        }
-                        Column{
-                            Text("xPos: ${it.position.xPos}")
-                            Text("yPos: ${it.position.yPos}")
+                val dummy = LaunchedEffect(Unit){ listState.scrollToItem(selectedTagIndex) }
+                LazyColumn(state = listState){
+                    itemsIndexed(tags) { index, it ->
+                        Row(
+                            modifier =
+                                Modifier
+                                    .clickable { selectedTagIndex = index }
+                                    .fillMaxWidth()
+                                    .background(
+                                        color = if(selectedTagIndex == index) Color.Green else Color.White
+                                    )
+                        ) {
+                            Column {
+                                Text("Tag $index")
+                                Text("ID: ${it.id}")
+                                Text("Orientation: ${it.orientation}")
+                            }
+                            Column {
+                                Text("xPos: ${it.position.xPos}")
+                                Text("yPos: ${it.position.yPos}")
+                            }
                         }
                     }
                 }
             }
+
         }
     }
     else{
