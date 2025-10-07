@@ -27,16 +27,11 @@ from bb_binary import binary_id_to_int
 #         self.orientation = ori[0]
 
 
-def returnID(id):
-    chLst = [str(int(round(x))) for x in id ]
-    binString = ''.join(chLst)
-    id = int(binString,2)
-    return id
 
-def returnIDs(probabilities):
+def returnID(probabilities):
     # print(probabilities)
     bits = (np.array(probabilities) > 0.5).astype(int)
-    return BeesbookID.from_bb_binary(bits)
+    return BeesbookID.from_bb_binary(bits).as_ferwar()
 
 
 def houghScaleImage(image : cv2.typing.MatLike):
@@ -131,8 +126,7 @@ async def decode(file : UploadFile):
 
 
     n = len(results[IDs])
-    # response = {'nTags':n, 'tags':[{'id': returnID(results[IDs][i]), 'position' : {'xPos': int(round(results[Positions][i,1]/scale)), 'yPos' : int(round(results[Positions][i,0]/scale))}, 'orientation' : str(results[Orientations][i][0])} for i in range(n)]}
-    response = {'nTags':n, 'tags':[{'id': binary_id_to_int(results[IDs][i]), 'position' : {'xPos': int(round(results[Positions][i,1]/scale)), 'yPos' : int(round(results[Positions][i,0]/scale))}, 'orientation' : str(results[Orientations][i][0])} for i in range(n)]}
+    response = {'nTags':n, 'tags':[{'id': returnID(results[IDs][i]), 'position' : {'xPos': int(round(results[Positions][i,1]/scale)), 'yPos' : int(round(results[Positions][i,0]/scale))}, 'orientation' : str(results[Orientations][i][0])} for i in range(n)]}
 
 
 

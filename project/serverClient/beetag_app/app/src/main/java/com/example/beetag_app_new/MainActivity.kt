@@ -32,6 +32,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -198,7 +199,6 @@ fun ContentNavigationDrawer(modifier: Modifier = Modifier){
 
 // Navigation relevant
 enum class Destination(val route: Any,val icon: ImageVector,val label : String){
-
     SETTINGS(Settings,Icons.Rounded.Settings,"Settings"),
     CAMERA(Camera,Icons.Rounded.AddCircle,"Camera"),
     PICTURES(Images,Icons.Rounded.Menu,"Images"),
@@ -248,9 +248,9 @@ fun AppNavHost(
 fun ImageScreen(modifier: Modifier, viewModel : BeeViewModel, navController: NavHostController) {
     val beeBitmaps by viewModel.bitmaps.collectAsState()
     Log.d("ImageScreen","beeBitmapList has ${beeBitmaps.size} elements")
-//    val gridState = rememberLazyGridState(-1) // as elements are reversed, last is shown initially
+    val gridState = rememberLazyGridState(beeBitmaps.lastIndex) // as elements are reversed, last is shown initially
     LazyVerticalGrid(
-//        state = gridState,
+        state = gridState,
         modifier = modifier,
         columns = GridCells.Fixed(2),
         reverseLayout = true,
@@ -278,9 +278,7 @@ fun ImageScreen(modifier: Modifier, viewModel : BeeViewModel, navController: Nav
                         modifier = Modifier.align(Alignment.TopEnd).padding(15.dp).border(2.dp,color,
                             RectangleShape).background(Color.LightGray),
                         tint = color
-
                     )
-
                 }
             }
         }
@@ -316,7 +314,7 @@ fun ImageDetailScreen(modifier: Modifier, viewModel: BeeViewModel = BeeViewModel
         val listState = rememberLazyListState()
         val scope = rememberCoroutineScope()
         Log.d("ImageDetailScreen","Has ${beeBitmap.tags.size} tags \n HasBeenScanned ? ${beeBitmap.hasBeenScanned}")
-        Column{
+        Column(modifier){
 
                 Box(modifier = Modifier
                     .wrapContentSize()
@@ -410,9 +408,8 @@ fun ImageDetailScreen(modifier: Modifier, viewModel: BeeViewModel = BeeViewModel
                                     )
                         ) {
                             Column {
-                                Text("Tag $index")
+                                Text("Tag nr. $index")
                                 Text("ID: ${it.id}")
-                                Text("Orientation: ${it.orientation}")
                             }
                             Column {
                                 Text("xPos: ${it.position.xPos}")
