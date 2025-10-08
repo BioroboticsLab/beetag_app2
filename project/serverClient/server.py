@@ -10,7 +10,8 @@ import base64
 import matplotlib.pyplot as plt
 import numpy as np
 from bb_utils.ids import BeesbookID
-from bb_binary import binary_id_to_int
+from bb_binary import to_datetime
+import datetime
 
 
 
@@ -26,6 +27,24 @@ from bb_binary import binary_id_to_int
 #         self.position = {'xPos' : int(round(pos[0])), 'yPos' : int(round(pos[1]))}
 #         self.orientation = ori[0]
 
+
+#changed function based on bb_binary
+def dt_to_str(dt):
+    """Converts a UTC datetime object to a formatted string."""
+    dt = to_datetime(dt)
+    isoformat = "%Y%m%dT%H%M%S"  # kompaktes Format ohne Bindestriche oder Unterstriche
+    dt_str = dt.strftime(isoformat)
+    if dt.microsecond != 0:
+        dt_str += ".{:06d}".format(dt.microsecond)
+    if dt.tzinfo is not None and dt.utcoffset().total_seconds() == 0:
+        return dt_str + "Z"
+    else:
+        raise Exception("Got a datetime object not in UTC. Always use UTC.")
+
+def get_fname(camIdx, dt):
+    """Generates a filename based on the camera ID and datetime."""
+    dt = to_datetime(dt)
+    return ("cam-{cam}_{ts}").format(cam=camIdx, ts=dt_to_str(dt))
 
 
 def returnID(probabilities):
@@ -86,13 +105,13 @@ def houghScaleImage(image : cv2.typing.MatLike):
 
 
 app = FastAPI()
-filename = "cam-5_20240822T161226.515229.618Z--20240822T161726.452706.198Z.jpg"
 
 pipeline = Pipeline([Filename],[Positions, Orientations, IDs],**get_auto_config())
 
 
 @app.post("/decode")
 async def decode(file : UploadFile):
+    filename = "./recieved_pictures/"+get_fname(1,datetime.datetime.now(datetime.timezone.utc))+".jpg"
     print("Starting Decode -- ")
     try:
         with open(filename,"wb") as f:
