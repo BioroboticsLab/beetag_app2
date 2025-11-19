@@ -28,6 +28,8 @@ import datetime
 #         self.orientation = ori[0]
 
 
+
+
 #changed function based on bb_binary
 def dt_to_str(dt):
     """Converts a UTC datetime object to a formatted string."""
@@ -106,12 +108,14 @@ def houghScaleImage(image : cv2.typing.MatLike):
 
 app = FastAPI()
 
-pipeline = Pipeline([Filename],[Positions, Orientations, IDs],**get_auto_config())
+pipeline = Pipeline([Image],[Positions, Orientations, IDs],**get_auto_config())
+filetype = ".jpg"
 
 
 @app.post("/decode")
 async def decode(file : UploadFile):
-    filename = "./recieved_pictures/"+get_fname(1,datetime.datetime.now(datetime.timezone.utc))+".jpg"
+    filepath = "./recieved_pictures/"+get_fname(1,datetime.datetime.now(datetime.timezone.utc))
+    filename = filepath+filetype
     print("Starting Decode -- ")
     try:
         with open(filename,"wb") as f:
@@ -130,26 +134,25 @@ async def decode(file : UploadFile):
 
     image,scale = houghScaleImage(image)
 
-    cv2.imwrite(filename,image)
 
 
 
     print("Starting pipeline --")
     results = None
     try:
-        results = pipeline([filename])
+        results = pipeline([image])
     except Exception as e:
         print("pipeline failed : ",e)
         raise HTTPException(500,"Error while running the pipeline")
 
-
-
     n = len(results[IDs])
+    
+    if(n==0):
+        cv2.imwrite(filename+f"_nodetect_scale_{scale}_shape_{image.shape}.jpg",np.zeros((1,1)))
+
+
     response = {'nTags':n, 'tags':[{'id': returnID(results[IDs][i]), 'position' : {'xPos': int(round(results[Positions][i,1]/scale)), 'yPos' : int(round(results[Positions][i,0]/scale))}, 'orientation' : str(results[Orientations][i][0])} for i in range(n)]}
 
-
-
-    # response['tags'] = [Tag(returnID(results[IDs][i]),results[Positions][i],results[Orientations][i]) for i in range(n)]
 
     #next four lines for testing purpose only
     # fig, ax = plt.subplots(figsize=(25, 10))

@@ -16,11 +16,13 @@ const val BASE_URL = "http://10.0.2.2:8000"
 
 
 private val client: OkHttpClient =
-    OkHttpClient.Builder().addInterceptor { chain ->
-        val newRequest: Request = chain.request().newBuilder()
+    OkHttpClient.Builder()
+        .addInterceptor { chain ->
+            val newRequest: Request = chain.request().newBuilder()
             .build()
-        chain.proceed(newRequest)
-    }.build()
+            chain.proceed(newRequest)
+        }
+        .build()
 
 
 private val moshi = Moshi.Builder()

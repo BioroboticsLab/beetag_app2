@@ -157,7 +157,7 @@ fun ContentNavigationBar(modifier: Modifier = Modifier,viewModel: BeeViewModel =
             }
         }
     ) { contentPadding ->
-        AppNavHost(Modifier.fillMaxSize().padding(bottom = contentPadding.calculateBottomPadding()),navController, startDestination,viewModel)
+        AppNavHost(Modifier.fillMaxSize().padding(bottom = contentPadding.calculateBottomPadding()),navController, startDestination, viewModel)
     }
 }
 
