@@ -112,25 +112,32 @@ pipeline = Pipeline([Image],[Positions, Orientations, IDs],**get_auto_config())
 filetype = ".jpg"
 
 
-@app.post("/decode")
-async def decode(file : UploadFile):
-    filepath = "./recieved_pictures/"+get_fname(1,datetime.datetime.now(datetime.timezone.utc))
-    filename = filepath+filetype
-    print("Starting Decode -- ")
-    try:
-        with open(filename,"wb") as f:
-            print("Starting open/writing to file")
-            f.write(file.file.read())
-            f.close()
-            file.close()
-    except Exception as e:
-        print("Something went wrong during opening/reading the file",e)
-        raise HTTPException(500, "Something went wrong during opening/reading the file")
+@app.post("/decode/{scan}")
+async def decode(file : UploadFile, scan : str):
+    save = True if (scan == "save") else False
+    print(f"Request received. Mode : {"savescan" if save else "nosavescan / autoscanfeature"}")
     
+    if(save):
+        filepath = "./recieved_pictures/"+get_fname(1,datetime.datetime.now(datetime.timezone.utc))
+        filename = filepath+filetype
+        print("Starting Decode -- ")
+        try:
+            with open(filename,"wb") as f:
+                print("Starting open/writing to file")
+                f.write(file.file.read())
+                f.close()
+                file.close()
+        except Exception as e:
+            print("Something went wrong during opening/reading the file",e)
+            raise HTTPException(500, "Something went wrong during opening/reading the file")
+        print("Converting to grayscale --")
+        image = cv2.imread(filename,cv2.IMREAD_GRAYSCALE)
+    else:
+        #autoscanfeature will not save pictures but read straight to ndarray
+        image = cv2.imdecode(np.fromstring(file.file.read(),np.uint8),cv2.IMREAD_GRAYSCALE)
+        file.close()
 
 
-    print("Converting to grayscale --")
-    image = cv2.imread(filename,cv2.IMREAD_GRAYSCALE)
 
     image,scale = houghScaleImage(image)
 
@@ -147,7 +154,7 @@ async def decode(file : UploadFile):
 
     n = len(results[IDs])
     
-    if(n==0):
+    if(n==0 and save):
         cv2.imwrite(filename+f"_nodetect_scale_{scale}_shape_{image.shape}.jpg",np.zeros((1,1)))
 
 

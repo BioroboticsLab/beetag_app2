@@ -16,13 +16,11 @@ const val BASE_URL = "http://10.0.2.2:8000"
 
 
 private val client: OkHttpClient =
-    OkHttpClient.Builder()
-        .addInterceptor { chain ->
-            val newRequest: Request = chain.request().newBuilder()
+    OkHttpClient.Builder().addInterceptor { chain ->
+        val newRequest: Request = chain.request().newBuilder()
             .build()
-            chain.proceed(newRequest)
-        }
-        .build()
+        chain.proceed(newRequest)
+    }.build()
 
 
 private val moshi = Moshi.Builder()
@@ -40,8 +38,14 @@ fun retrofitBuilder(url : String) : Retrofit{
 
 interface ApiService {
     @Multipart
-    @POST("decode")
+    @POST("decode/save")
     suspend fun uploadAndGetTags(
+        @Part fileBodyPart : MultipartBody.Part
+    ) : ApiResponse
+
+    @Multipart
+    @POST("decode/nosave")
+    suspend fun uploadAndGetTagsNoSave(
         @Part fileBodyPart : MultipartBody.Part
     ) : ApiResponse
 }

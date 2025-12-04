@@ -157,7 +157,7 @@ fun ContentNavigationBar(modifier: Modifier = Modifier,viewModel: BeeViewModel =
             }
         }
     ) { contentPadding ->
-        AppNavHost(Modifier.fillMaxSize().padding(bottom = contentPadding.calculateBottomPadding()),navController, startDestination, viewModel)
+        AppNavHost(Modifier.fillMaxSize().padding(bottom = contentPadding.calculateBottomPadding()),navController, startDestination,viewModel)
     }
 }
 
@@ -288,7 +288,7 @@ fun ImageScreen(modifier: Modifier, viewModel : BeeViewModel, navController: Nav
 
 @Composable
 fun SettingsScreen(modifier: Modifier, viewModel: BeeViewModel){
-    var newUrl by remember{ mutableStateOf("https://:8000") }
+    var newUrl by remember{ mutableStateOf("http://:8000") }
     val currentUrl by viewModel.urlState.collectAsState()
     Column {
         Text("Current URL: $currentUrl")

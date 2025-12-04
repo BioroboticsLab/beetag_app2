@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Matrix
 import android.util.Log
+import android.util.Size
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.ImageProxy
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,12 +32,15 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -44,12 +49,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
-import androidx.core.graphics.scale
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import kotlin.math.round
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import java.lang.Thread.sleep
+import kotlin.time.Duration.Companion.milliseconds
 
 //Size of the final picture
-const val FINALWIDTH = 800f
+const val FINAL_WIDTH = 800f
+const val ASPECT_RATIO = 4f / 3f
 
 @Composable
 fun CameraScreen(modifier : Modifier = Modifier, viewModel: BeeViewModel , onPhotoTakenNavigate: () -> Unit){
@@ -61,12 +70,14 @@ fun CameraScreen(modifier : Modifier = Modifier, viewModel: BeeViewModel , onPho
                 CameraController.IMAGE_CAPTURE //or
 //                        CameraController.VIDEO_CAPTURE
             )
+            imageCaptureTargetSize = CameraController.OutputSize(Size(FINAL_WIDTH.toInt(), (FINAL_WIDTH*ASPECT_RATIO).toInt()))
         }
     }
-    val imageShape by viewModel.photoShape.collectAsState()
 
 
     val showMessageState by viewModel.showMessageState.collectAsState()
+    val intervalCheckedState by viewModel.intervalCheckedState.collectAsState()
+    val beeBitmapInterval by viewModel.bitmapInterval.collectAsState()
 
 
 
@@ -76,7 +87,19 @@ fun CameraScreen(modifier : Modifier = Modifier, viewModel: BeeViewModel , onPho
     ) {
         CameraPreview(
             controller = controller,
-            modifier = Modifier.fillMaxSize()
+            modifier =
+                Modifier.run {
+                    controller.imageCaptureTargetSize?.let {
+                        it.resolution?.let { res ->
+                            val ratio = res.width.toFloat() / res.height.toFloat()
+                            Log.d("CameraPreview ","ratio is $ratio")
+                            aspectRatio(ratio)
+                        }
+                    }
+                } ?: Modifier.run{
+                    Log.d("CameraPreview ","no ratio set")
+                    Modifier.fillMaxSize()
+                }
         )
         Row(
             modifier = Modifier
@@ -86,10 +109,19 @@ fun CameraScreen(modifier : Modifier = Modifier, viewModel: BeeViewModel , onPho
             horizontalArrangement = Arrangement.SpaceAround
         ) {
             IconButton(
+                modifier = Modifier,
+                onClick = {viewModel.setShowMessageState(true)}
+            ) {
+                Icon(
+                    modifier = Modifier.size(100.dp),
+                    imageVector = Icons.Rounded.Info,
+                    contentDescription = "Information"
+                )
+            }
+            IconButton(
                 onClick = {
                     takePhoto(
                         controller = controller,
-//                            onPhotoTaken = viewModel::onTakePhoto,
                         onPhotoTaken = {bitmap ->
                             viewModel.setSelectedBitmap(viewModel.onTakePhoto(bitmap))
                             onPhotoTakenNavigate()
@@ -104,24 +136,30 @@ fun CameraScreen(modifier : Modifier = Modifier, viewModel: BeeViewModel , onPho
                     contentDescription = "Take photo",
                 )
             }
-        }
-        IconButton(
-            modifier = Modifier.align(Alignment.TopEnd),
-            onClick = {viewModel.setShowMessageState(true)}
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.Info,
-                contentDescription = "Information"
-                )
+            Switch(
+                checked = intervalCheckedState,
+                onCheckedChange = {
+                    viewModel.setIntervalCheckedState(it)
+                    if(it) {
+                        viewModel.decodeBeeBitmapInterval {
+                            takePhoto(
+                                controller = controller,
+                                onPhotoTaken = { bitmap -> viewModel.setBitmapInterval(bitmap) },
+                                applicationContext = context
+                            )
+                        }
+                    }
+                }
+            )
         }
 
-        Canvas(Modifier.align(Alignment.Center).fillMaxWidth(30f/ FINALWIDTH).fillMaxHeight()){
+        Canvas(Modifier.align(Alignment.Center).fillMaxWidth(30f/ FINAL_WIDTH).fillMaxHeight()){
             drawCircle(
                 color = Color.Green,
                 style = Stroke(2.5f),
                 )
         }
-        Canvas(Modifier.align(Alignment.Center).fillMaxWidth(120f/ FINALWIDTH).fillMaxHeight()){
+        Canvas(Modifier.align(Alignment.Center).fillMaxWidth(120f/ FINAL_WIDTH).fillMaxHeight()){
             drawCircle(
                 color = Color.Red,
                 style = Stroke(2.5f),
@@ -129,9 +167,6 @@ fun CameraScreen(modifier : Modifier = Modifier, viewModel: BeeViewModel , onPho
         }
         if(showMessageState){
             InfoMessage() {
-                if(imageShape == Pair(0,0)) {
-                    takePhoto(context, controller) { bitmap -> viewModel.setPhotoShape(Pair(bitmap.width, bitmap.height))}
-                }
                 viewModel.setShowMessageState(false)
             }
         }
@@ -198,7 +233,6 @@ fun CameraPreview(
 private fun takePhoto(
     applicationContext : Context,
     controller: LifecycleCameraController,
-    imageShape: Pair<Int,Int> = Pair(0,0),
     onPhotoTaken: (Bitmap) -> Unit
 ) {
     controller.takePicture(
@@ -208,37 +242,17 @@ private fun takePhoto(
                 super.onCaptureSuccess(image)
 
 
-                val newShape : Pair<Int,Int>
-                val scale : Float
-
-                val width : Int = if(image.imageInfo.rotationDegrees in arrayOf(90,270)){
-                    image.height
-                }else{
-                    image.width
-                }
-
-
-                if(imageShape == Pair(0,0)) {
-                    scale = FINALWIDTH.div(width.toFloat())
-                    newShape = Pair(
-                        round(image.width.toFloat() * scale).toInt(),
-                        round(image.height.toFloat() * scale).toInt()
-                    )
-                    Log.d("takePhoto()","Scale: $scale \n oldShape: ${image.width} ${image.height} \n newShape ${newShape.first} ${newShape.second}")
-                } else {newShape = imageShape}
-
-                val imageBm = image.toBitmap().scale(newShape.first,newShape.second)
-
                 val matrix = Matrix().apply {
                     postRotate(image.imageInfo.rotationDegrees.toFloat())
                 }
 
+
                 val rotatedBitmap = Bitmap.createBitmap(
-                    imageBm,
+                    image.toBitmap(),
                     0,
                     0,
-                    newShape.first,
-                    newShape.second,
+                    image.width,
+                    image.height,
                     matrix,
                     true
                 )

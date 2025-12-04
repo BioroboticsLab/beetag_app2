@@ -30,7 +30,7 @@ class BeeRemoteRepository() {
     }
 
 
-    suspend fun getTagsByInputStream(inputStream : InputStream, type: String = "image/jpeg") : List<ApiTags>{
+    suspend fun getTagsByInputStream(inputStream : InputStream, type: String = "image/jpeg", save : Boolean) : List<ApiTags>{
         val part = MultipartBody.Part.createFormData(
             "file",
             "tempName",
@@ -39,7 +39,7 @@ class BeeRemoteRepository() {
 
         try{
             Log.d(this.javaClass.name,"getTagsByFile() started")
-            val response = BeeApi.retrofitService.uploadAndGetTags(part)
+            val response = if(save) {BeeApi.retrofitService.uploadAndGetTags(part)} else {BeeApi.retrofitService.uploadAndGetTagsNoSave(part)}
             Log.d(this.javaClass.name,"Request successful. ${response.nTags} Tags found")
             return response.tags
 
