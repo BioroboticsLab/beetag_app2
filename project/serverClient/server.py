@@ -161,11 +161,12 @@ async def decode(file : UploadFile, scan : str):
     response = {'nTags':n, 'tags':[{'id': returnID(results[IDs][i]), 'position' : {'xPos': int(round(results[Positions][i,1]/scale)), 'yPos' : int(round(results[Positions][i,0]/scale))}, 'orientation' : str(results[Orientations][i][0])} for i in range(n)]}
 
 
-    #next four lines for testing purpose only
+    # next four lines for testing purpose only
     # fig, ax = plt.subplots(figsize=(25, 10))
     # ax.imshow(image,cmap='gray')
     # plt.scatter([x['position']['xPos']*scale for x in response['tags']], [y['position']['yPos']*scale for y in response['tags']], s=10, c='red', marker='o',alpha=0.3)
     # plt.show()
+
 
 
 

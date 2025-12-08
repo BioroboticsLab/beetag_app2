@@ -296,10 +296,6 @@ fun SettingsScreen(modifier: Modifier, viewModel: BeeViewModel){
             TextField(newUrl, {text -> newUrl = text})
             Button({viewModel.setUrl(newUrl)}){Text("Set new URL")}
         }
-        Text(
-            modifier = Modifier.align(Alignment.CenterHorizontally),
-            text = "This is where settings will be."
-        )
     }
 }
 
@@ -332,6 +328,8 @@ fun ImageDetailScreen(modifier: Modifier, viewModel: BeeViewModel = BeeViewModel
 
                         //Paint overlay
                         beeBitmap.tags.forEachIndexed { index, apiTag ->
+
+
 
                             //TODO: check these two lines for purpose...
                             val scaledX = apiTag.position.xPos.toFloat()

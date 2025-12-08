@@ -41,6 +41,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -61,9 +62,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.lang.Thread.sleep
 import kotlin.time.Duration.Companion.milliseconds
+import androidx.core.graphics.scale
 
 //Size of the final picture
-const val FINAL_WIDTH = 600
+const val FINAL_WIDTH = 800
 const val ASPECT_RATIO = 3f/4f
 const val FINAL_HEIGHT = (FINAL_WIDTH.toFloat()/ ASPECT_RATIO).toInt()
 
@@ -78,6 +80,8 @@ fun CameraScreen(modifier : Modifier = Modifier, viewModel: BeeViewModel , onPho
         }
     }
 
+
+
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val controller = remember {
@@ -87,6 +91,7 @@ fun CameraScreen(modifier : Modifier = Modifier, viewModel: BeeViewModel , onPho
 //                        CameraController.VIDEO_CAPTURE
             )
             imageCaptureTargetSize = CameraController.OutputSize(Size(FINAL_WIDTH, FINAL_HEIGHT))
+
         }
     }
 
@@ -97,7 +102,15 @@ fun CameraScreen(modifier : Modifier = Modifier, viewModel: BeeViewModel , onPho
     val overLaySize = 40
 
 
-
+    LaunchedEffect(beeBitmapInterval) {
+        if(intervalCheckedState) {
+            takePhoto(
+                controller = controller,
+                onPhotoTaken = { bitmap -> viewModel.decodeBitmapSetBeeBitmapInterval(bitmap)},
+                applicationContext = context
+            )
+        }
+    }
 
     Box(
         modifier = modifier
@@ -105,6 +118,7 @@ fun CameraScreen(modifier : Modifier = Modifier, viewModel: BeeViewModel , onPho
         Box(modifier = Modifier
             .wrapContentSize()
             .aspectRatio(ASPECT_RATIO)
+            .fillMaxWidth()
         ) {
             BoxWithConstraints {
                 val maxWith = this.maxWidth.value
@@ -132,12 +146,13 @@ fun CameraScreen(modifier : Modifier = Modifier, viewModel: BeeViewModel , onPho
                         style = Stroke(2.5f),
                     )
                 }
-                Canvas(Modifier.align(Alignment.Center).fillMaxWidth(80f/ FINAL_WIDTH).fillMaxHeight()){
-                    drawCircle(
-                        color = Color.Red,
-                        style = Stroke(2.5f),
-                    )
-                }
+//                Canvas(Modifier.align(Alignment.Center).fillMaxWidth(80f/ FINAL_WIDTH).fillMaxHeight()){
+//                    drawCircle(
+//                        color = Color.Red,
+//                        style = Stroke(2.5f),
+//                    )
+//                }
+
                 beeBitmapInterval.tags.forEach { apiTag ->
                     val scaledX =
                         (apiTag.position.xPos.toFloat() / beeBitmapInterval.bitmap.width.toFloat()) * beeBitmapInterval.bitmap.width
@@ -148,8 +163,8 @@ fun CameraScreen(modifier : Modifier = Modifier, viewModel: BeeViewModel , onPho
                         modifier = Modifier
                             .wrapContentSize()
                             .offset(
-                                x = (apiTag.position.xPos.toFloat() / FINAL_WIDTH.toFloat() * maxWith - overLaySize / 2).dp,
-                                y = (apiTag.position.yPos.toFloat() / FINAL_HEIGHT.toFloat() * maxHeight - overLaySize / 2).dp
+                                x = ((apiTag.position.xPos.toFloat() / beeBitmapInterval.bitmap.width.toFloat()) * maxWith - overLaySize / 2).dp,
+                                y = ((apiTag.position.yPos.toFloat() / beeBitmapInterval.bitmap.height.toFloat()) * maxHeight - overLaySize / 2).dp
                             )
 
                     ) {
@@ -214,22 +229,14 @@ fun CameraScreen(modifier : Modifier = Modifier, viewModel: BeeViewModel , onPho
                 onCheckedChange = {
                     viewModel.setIntervalCheckedState(it)
                     if(it) {
-                        viewModel.decodeBeeBitmapInterval { onReady ->
                             takePhoto(
                                 controller = controller,
-                                onPhotoTaken = { bitmap -> onReady(bitmap) },
+                                onPhotoTaken = { bitmap -> viewModel.decodeBitmapSetBeeBitmapInterval(bitmap)},
                                 applicationContext = context
                             )
-                        }
+                    }else viewModel.setResetBitmapInterval()
 
-//                        viewModel.decodeBeeBitmapInterval {
-//                            takePhoto(
-//                                controller = controller,
-//                                onPhotoTaken = { bitmap -> viewModel.setBitmapInterval(bitmap) },
-//                                applicationContext = context
-//                            )
-//                        }
-                    }
+
                 }
             )
         }
@@ -311,23 +318,27 @@ private fun takePhoto(
             override fun onCaptureSuccess(image: ImageProxy) {
                 super.onCaptureSuccess(image)
 
-
-                val matrix = Matrix().apply {
-                    postRotate(image.imageInfo.rotationDegrees.toFloat())
-                }
-
-
-                val rotatedBitmap = Bitmap.createBitmap(
-                    image.toBitmap(),
-                    0,
-                    0,
-                    image.width,
-                    image.height,
-                    matrix,
-                    true
-                )
-
-                onPhotoTaken(rotatedBitmap)
+                val scaled = image.toBitmap().scale(FINAL_WIDTH, FINAL_HEIGHT)
+                onPhotoTaken(scaled)
+                image.close()
+//
+//
+//                val matrix = Matrix().apply {
+//                    postRotate(image.imageInfo.rotationDegrees.toFloat())
+//                }
+//
+//
+//                val rotatedBitmap = Bitmap.createBitmap(
+//                    image.toBitmap(),
+//                    0,
+//                    0,
+//                    image.width,
+//                    image.height,
+//                    matrix,
+//                    true
+//                )
+//
+//                onPhotoTaken(rotatedBitmap)
             }
 
             override fun onError(exception: ImageCaptureException) {

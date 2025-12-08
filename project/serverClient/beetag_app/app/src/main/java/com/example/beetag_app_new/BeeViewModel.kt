@@ -41,8 +41,8 @@ class BeeViewModel : ViewModel() {
     var currentSelectedBitmap : BeeBitmap? = null
         private set
 
-    fun setBitmapInterval(bitmap : Bitmap){
-        _bitmapInterval.value = BeeBitmap(bitmap)
+    fun setBitmapInterval(beeBitmap : BeeBitmap){
+        _bitmapInterval.value = beeBitmap
     }
 
     fun setResetBitmapInterval(){
@@ -55,6 +55,7 @@ class BeeViewModel : ViewModel() {
 
     fun setIntervalCheckedState(state : Boolean){
         _intervalCheckedState.value = state
+        if(!state)setResetBitmapInterval()
     }
 
     fun setUrl(url: String){
@@ -84,44 +85,13 @@ class BeeViewModel : ViewModel() {
         }
     }
 
-    fun decodeBeeBitmapInterval(takePhoto: (onReady: (Bitmap) -> Unit) -> Unit) {
+    fun decodeBitmapSetBeeBitmapInterval(bitmap: Bitmap) {
 
+        Log.d("decodeBitmapSetBeeBitmapInterval()", "Sending interval Request")
+        val bos = ByteArrayOutputStream()
+        bitmap.compress(Bitmap.CompressFormat.PNG, 0, bos)
         viewModelScope.launch {
-
-            while (intervalCheckedState.value) {
-
-                Log.d("decodeBeeBitmapInterval", "taking photo …")
-
-                val bitmap = suspendCoroutine<Bitmap> { cont ->
-
-                    takePhoto { bmp ->
-                        cont.resume(bmp)
-                    }
-                }
-
-                Log.d("decodeBeeBitmapInterval", "photo received")
-
-                val bos = ByteArrayOutputStream()
-                bitmap.compress(Bitmap.CompressFormat.PNG, 100, bos)
-
-                _bitmapInterval.value = BeeBitmap(bitmap)
-
-                Log.d("decodeBeeBitmapInterval", "uploading to API")
-
-                val tags = remoteRepository.getTagsByInputStream(
-                    ByteArrayInputStream(bos.toByteArray()),
-                    save = false
-                )
-
-                _bitmapInterval.value.setTag(tags)
-
-                Log.d("decodeBeeBitmapInterval", "tags updated")
-
-                delay(2500)
-            }
-
-            _bitmapInterval.value.setTag(emptyList())
-            Log.d("decodeBeeBitmapInterval", "interval stopped")
+            setBitmapInterval(BeeBitmap(bitmap,remoteRepository.getTagsByInputStream(ByteArrayInputStream(bos.toByteArray()),save = false)))
         }
     }
 

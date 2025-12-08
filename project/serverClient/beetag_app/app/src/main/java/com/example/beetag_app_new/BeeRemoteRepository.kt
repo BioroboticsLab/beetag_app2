@@ -38,14 +38,14 @@ class BeeRemoteRepository() {
         )
 
         try{
-            Log.d(this.javaClass.name,"getTagsByFile() started")
+            Log.d(this.javaClass.name,"getTagsByInputStream() started")
             val response = if(save) {BeeApi.retrofitService.uploadAndGetTags(part)} else {BeeApi.retrofitService.uploadAndGetTagsNoSave(part)}
             Log.d(this.javaClass.name,"Request successful. ${response.nTags} Tags found")
             return response.tags
 
 
         }catch(e: Exception){
-            Log.e(this.javaClass.name,"getTagsByFile() failed \n $e")
+            Log.e(this.javaClass.name,"getTagsByInputStream() failed \n $e")
             return emptyList()
         }
 
