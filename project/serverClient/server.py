@@ -60,7 +60,7 @@ def houghScaleImage(image : cv2.typing.MatLike):
     print(f"Image shape {image.shape}")
 
     blurImage = cv2.GaussianBlur(image,(5,5),1)
-    circles = cv2.HoughCircles(blurImage,cv2.HOUGH_GRADIENT,1.3,80,None,350,30,5,60)
+    circles = cv2.HoughCircles(blurImage,cv2.HOUGH_GRADIENT,1.3,80,None,350,30,10,50)
     radi = []
     # extract the radius
     if(circles is not None and len(circles[0,:])>0):

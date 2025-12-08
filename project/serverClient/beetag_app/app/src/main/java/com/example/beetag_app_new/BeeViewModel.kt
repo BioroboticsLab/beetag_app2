@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.beetag_app_new.API.BeeApi
 import com.example.beetag_app_new.data.BeeBitmap
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -15,6 +16,8 @@ import kotlinx.coroutines.runBlocking
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.lang.Thread.sleep
+import kotlin.coroutines.resume
+import kotlin.coroutines.suspendCoroutine
 
 class BeeViewModel : ViewModel() {
 
@@ -40,6 +43,10 @@ class BeeViewModel : ViewModel() {
 
     fun setBitmapInterval(bitmap : Bitmap){
         _bitmapInterval.value = BeeBitmap(bitmap)
+    }
+
+    fun setResetBitmapInterval(){
+        _bitmapInterval.value.setTag(emptyList())
     }
 
     fun setShowMessageState(state : Boolean){
@@ -77,28 +84,70 @@ class BeeViewModel : ViewModel() {
         }
     }
 
+    fun decodeBeeBitmapInterval(takePhoto: (onReady: (Bitmap) -> Unit) -> Unit) {
 
-    fun decodeBeeBitmapInterval(takePhoto : () -> Unit){
-        Log.d("decodeBeeBitmapInterval", "starting decode interval")
-
-        val bos = ByteArrayOutputStream()
         viewModelScope.launch {
-            while(intervalCheckedState.value) {
-                bos.reset()
-                Log.d("decodeBeeBitmapInterval", "will take photo ... ")
-                takePhoto()
-                _bitmapInterval.value.bitmap.compress(Bitmap.CompressFormat.PNG, 0, bos)
-                Log.d("decodeBeeBitmapInterval", "photo taken and compressed")
-                _bitmapInterval.value.setTag(
-                    remoteRepository.getTagsByInputStream(
-                        ByteArrayInputStream(bos.toByteArray()),
-                        save = false
-                    )
+
+            while (intervalCheckedState.value) {
+
+                Log.d("decodeBeeBitmapInterval", "taking photo …")
+
+                val bitmap = suspendCoroutine<Bitmap> { cont ->
+
+                    takePhoto { bmp ->
+                        cont.resume(bmp)
+                    }
+                }
+
+                Log.d("decodeBeeBitmapInterval", "photo received")
+
+                val bos = ByteArrayOutputStream()
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, bos)
+
+                _bitmapInterval.value = BeeBitmap(bitmap)
+
+                Log.d("decodeBeeBitmapInterval", "uploading to API")
+
+                val tags = remoteRepository.getTagsByInputStream(
+                    ByteArrayInputStream(bos.toByteArray()),
+                    save = false
                 )
-                Log.d("decodeBeeBitmapInterval", "photo scanned")
-                sleep(2500)
+
+                _bitmapInterval.value.setTag(tags)
+
+                Log.d("decodeBeeBitmapInterval", "tags updated")
+
+                delay(2500)
             }
+
+            _bitmapInterval.value.setTag(emptyList())
+            Log.d("decodeBeeBitmapInterval", "interval stopped")
         }
-        Log.d("decodeBeeBitmapInterval","interval interrupted")
     }
+
+
+//    fun decodeBeeBitmapInterval(takePhoto : () -> Unit){
+//        Log.d("decodeBeeBitmapInterval", "starting decode interval")
+//
+//        val bos = ByteArrayOutputStream()
+//        viewModelScope.launch {
+//            while(intervalCheckedState.value) {
+//                Log.d("decodeBeeBitmapInterval", "will take photo ... ")
+//                takePhoto()
+//                _bitmapInterval.value.bitmap.compress(Bitmap.CompressFormat.PNG, 0, bos)
+//                Log.d("decodeBeeBitmapInterval", "photo taken and compressed")
+//                _bitmapInterval.value.setTag(
+//                    remoteRepository.getTagsByInputStream(
+//                        ByteArrayInputStream(bos.toByteArray()),
+//                        save = false
+//                    )
+//                )
+//                bos.reset()
+//                Log.d("decodeBeeBitmapInterval", "photo scanned")
+//                delay(2500)
+//            }
+//        }
+//        setResetBitmapInterval()
+//        Log.d("decodeBeeBitmapInterval","interval interrupted")
+//    }
 }

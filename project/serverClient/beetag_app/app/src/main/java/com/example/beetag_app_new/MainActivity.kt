@@ -332,10 +332,12 @@ fun ImageDetailScreen(modifier: Modifier, viewModel: BeeViewModel = BeeViewModel
 
                         //Paint overlay
                         beeBitmap.tags.forEachIndexed { index, apiTag ->
-                            val scaledX =
-                                (apiTag.position.xPos.toFloat() / beeBitmap.bitmap.width.toFloat()) * beeBitmap.bitmap.width
-                            val scaledY =
-                                (apiTag.position.yPos.toFloat() / beeBitmap.bitmap.height.toFloat()) * beeBitmap.bitmap.height
+
+                            //TODO: check these two lines for purpose...
+                            val scaledX = apiTag.position.xPos.toFloat()
+//                                (apiTag.position.xPos.toFloat() / beeBitmap.bitmap.width.toFloat()) * beeBitmap.bitmap.width
+                            val scaledY = apiTag.position.yPos.toFloat()
+//                                (apiTag.position.yPos.toFloat() / beeBitmap.bitmap.height.toFloat()) * beeBitmap.bitmap.height
 
                             Row(modifier = Modifier
                                 .wrapContentSize()
@@ -361,7 +363,7 @@ fun ImageDetailScreen(modifier: Modifier, viewModel: BeeViewModel = BeeViewModel
                                 }
                                 Text(
                                     modifier = Modifier.align(Alignment.Bottom),
-                                    text = index.toString(),
+                                    text = apiTag.id.toString(),
                                     color = Color.Cyan
 
                                 )

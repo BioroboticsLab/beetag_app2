@@ -13,18 +13,23 @@ import androidx.camera.view.LifecycleCameraController
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AddCircle
@@ -35,6 +40,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -57,11 +63,21 @@ import java.lang.Thread.sleep
 import kotlin.time.Duration.Companion.milliseconds
 
 //Size of the final picture
-const val FINAL_WIDTH = 800f
-const val ASPECT_RATIO = 4f / 3f
+const val FINAL_WIDTH = 600
+const val ASPECT_RATIO = 3f/4f
+const val FINAL_HEIGHT = (FINAL_WIDTH.toFloat()/ ASPECT_RATIO).toInt()
 
 @Composable
 fun CameraScreen(modifier : Modifier = Modifier, viewModel: BeeViewModel , onPhotoTakenNavigate: () -> Unit){
+
+    // Intervalscan will turn off when Composable gets out of focus
+    DisposableEffect(Unit){
+        onDispose{
+            viewModel.setIntervalCheckedState(false)
+            Log.d("CameraScreen/onDispose","onDispose Triggered intervalState = false")
+        }
+    }
+
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val controller = remember {
@@ -70,7 +86,7 @@ fun CameraScreen(modifier : Modifier = Modifier, viewModel: BeeViewModel , onPho
                 CameraController.IMAGE_CAPTURE //or
 //                        CameraController.VIDEO_CAPTURE
             )
-            imageCaptureTargetSize = CameraController.OutputSize(Size(FINAL_WIDTH.toInt(), (FINAL_WIDTH*ASPECT_RATIO).toInt()))
+            imageCaptureTargetSize = CameraController.OutputSize(Size(FINAL_WIDTH, FINAL_HEIGHT))
         }
     }
 
@@ -78,6 +94,7 @@ fun CameraScreen(modifier : Modifier = Modifier, viewModel: BeeViewModel , onPho
     val showMessageState by viewModel.showMessageState.collectAsState()
     val intervalCheckedState by viewModel.intervalCheckedState.collectAsState()
     val beeBitmapInterval by viewModel.bitmapInterval.collectAsState()
+    val overLaySize = 40
 
 
 
@@ -85,22 +102,78 @@ fun CameraScreen(modifier : Modifier = Modifier, viewModel: BeeViewModel , onPho
     Box(
         modifier = modifier
     ) {
-        CameraPreview(
-            controller = controller,
-            modifier =
-                Modifier.run {
-                    controller.imageCaptureTargetSize?.let {
-                        it.resolution?.let { res ->
-                            val ratio = res.width.toFloat() / res.height.toFloat()
-                            Log.d("CameraPreview ","ratio is $ratio")
-                            aspectRatio(ratio)
-                        }
-                    }
-                } ?: Modifier.run{
-                    Log.d("CameraPreview ","no ratio set")
-                    Modifier.fillMaxSize()
+        Box(modifier = Modifier
+            .wrapContentSize()
+            .aspectRatio(ASPECT_RATIO)
+        ) {
+            BoxWithConstraints {
+                val maxWith = this.maxWidth.value
+                val maxHeight = this.maxHeight.value
+                CameraPreview(
+                    controller = controller,
+                    modifier =
+//                        Modifier.run {
+//                            controller.imageCaptureTargetSize?.let {
+//                                it.resolution?.let { res ->
+//                                    val ratio = res.width.toFloat() / res.height.toFloat()
+//                                    Log.d("CameraPreview ", "ratio is $ratio")
+//                                    aspectRatio(ratio)
+//                                }
+//                            }
+//                        } ?: Modifier.run {
+//                            Log.d("CameraPreview ", "no ratio set")
+//                            Modifier.fillMaxSize()
+//                        }
+                        Modifier.fillMaxSize()
+                )
+                Canvas(Modifier.align(Alignment.Center).fillMaxWidth(30f/ FINAL_WIDTH).fillMaxHeight()){
+                    drawCircle(
+                        color = Color.Green,
+                        style = Stroke(2.5f),
+                    )
                 }
-        )
+                Canvas(Modifier.align(Alignment.Center).fillMaxWidth(80f/ FINAL_WIDTH).fillMaxHeight()){
+                    drawCircle(
+                        color = Color.Red,
+                        style = Stroke(2.5f),
+                    )
+                }
+                beeBitmapInterval.tags.forEach { apiTag ->
+                    val scaledX =
+                        (apiTag.position.xPos.toFloat() / beeBitmapInterval.bitmap.width.toFloat()) * beeBitmapInterval.bitmap.width
+                    val scaledY =
+                        (apiTag.position.yPos.toFloat() / beeBitmapInterval.bitmap.height.toFloat()) * beeBitmapInterval.bitmap.height
+
+                    Row(
+                        modifier = Modifier
+                            .wrapContentSize()
+                            .offset(
+                                x = (apiTag.position.xPos.toFloat() / FINAL_WIDTH.toFloat() * maxWith - overLaySize / 2).dp,
+                                y = (apiTag.position.yPos.toFloat() / FINAL_HEIGHT.toFloat() * maxHeight - overLaySize / 2).dp
+                            )
+
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(overLaySize.dp)
+                                .border(
+                                    2.dp,
+                                    Color.Cyan,
+                                    CircleShape
+                                )
+                        ) {
+                        }
+                        Text(
+                            modifier = Modifier.align(Alignment.Bottom),
+                            text = apiTag.id.toString(),
+                            color = Color.Cyan
+
+                        )
+                    }
+                }
+
+            }
+        }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -141,30 +214,27 @@ fun CameraScreen(modifier : Modifier = Modifier, viewModel: BeeViewModel , onPho
                 onCheckedChange = {
                     viewModel.setIntervalCheckedState(it)
                     if(it) {
-                        viewModel.decodeBeeBitmapInterval {
+                        viewModel.decodeBeeBitmapInterval { onReady ->
                             takePhoto(
                                 controller = controller,
-                                onPhotoTaken = { bitmap -> viewModel.setBitmapInterval(bitmap) },
+                                onPhotoTaken = { bitmap -> onReady(bitmap) },
                                 applicationContext = context
                             )
                         }
+
+//                        viewModel.decodeBeeBitmapInterval {
+//                            takePhoto(
+//                                controller = controller,
+//                                onPhotoTaken = { bitmap -> viewModel.setBitmapInterval(bitmap) },
+//                                applicationContext = context
+//                            )
+//                        }
                     }
                 }
             )
         }
 
-        Canvas(Modifier.align(Alignment.Center).fillMaxWidth(30f/ FINAL_WIDTH).fillMaxHeight()){
-            drawCircle(
-                color = Color.Green,
-                style = Stroke(2.5f),
-                )
-        }
-        Canvas(Modifier.align(Alignment.Center).fillMaxWidth(120f/ FINAL_WIDTH).fillMaxHeight()){
-            drawCircle(
-                color = Color.Red,
-                style = Stroke(2.5f),
-            )
-        }
+
         if(showMessageState){
             InfoMessage() {
                 viewModel.setShowMessageState(false)
