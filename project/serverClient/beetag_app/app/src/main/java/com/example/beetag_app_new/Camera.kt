@@ -82,7 +82,6 @@ fun CameraScreen(modifier : Modifier = Modifier, viewModel: BeeViewModel , onPho
 
 
 
-    val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val controller = remember {
         LifecycleCameraController(context).apply {
@@ -126,18 +125,6 @@ fun CameraScreen(modifier : Modifier = Modifier, viewModel: BeeViewModel , onPho
                 CameraPreview(
                     controller = controller,
                     modifier =
-//                        Modifier.run {
-//                            controller.imageCaptureTargetSize?.let {
-//                                it.resolution?.let { res ->
-//                                    val ratio = res.width.toFloat() / res.height.toFloat()
-//                                    Log.d("CameraPreview ", "ratio is $ratio")
-//                                    aspectRatio(ratio)
-//                                }
-//                            }
-//                        } ?: Modifier.run {
-//                            Log.d("CameraPreview ", "no ratio set")
-//                            Modifier.fillMaxSize()
-//                        }
                         Modifier.fillMaxSize()
                 )
                 Canvas(Modifier.align(Alignment.Center).fillMaxWidth(30f/ FINAL_WIDTH).fillMaxHeight()){
@@ -146,19 +133,7 @@ fun CameraScreen(modifier : Modifier = Modifier, viewModel: BeeViewModel , onPho
                         style = Stroke(2.5f),
                     )
                 }
-//                Canvas(Modifier.align(Alignment.Center).fillMaxWidth(80f/ FINAL_WIDTH).fillMaxHeight()){
-//                    drawCircle(
-//                        color = Color.Red,
-//                        style = Stroke(2.5f),
-//                    )
-//                }
-
                 beeBitmapInterval.tags.forEach { apiTag ->
-                    val scaledX =
-                        (apiTag.position.xPos.toFloat() / beeBitmapInterval.bitmap.width.toFloat()) * beeBitmapInterval.bitmap.width
-                    val scaledY =
-                        (apiTag.position.yPos.toFloat() / beeBitmapInterval.bitmap.height.toFloat()) * beeBitmapInterval.bitmap.height
-
                     Row(
                         modifier = Modifier
                             .wrapContentSize()

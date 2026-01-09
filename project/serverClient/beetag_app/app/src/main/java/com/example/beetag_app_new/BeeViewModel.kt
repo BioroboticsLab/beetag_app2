@@ -38,8 +38,22 @@ class BeeViewModel : ViewModel() {
     private val _bitmaps = MutableStateFlow<List<BeeBitmap>>(emptyList())
     val bitmaps = _bitmaps.asStateFlow()
 
+    private val _showDemoBitmapsState = MutableStateFlow(false)
+    val showDemoBitmapsState = _showDemoBitmapsState.asStateFlow()
+
+    var demoBitmaps : List<BeeBitmap> = emptyList()
+    private set
+
     var currentSelectedBitmap : BeeBitmap? = null
         private set
+
+    fun setShowDemoBitmaps(state : Boolean){
+        _showDemoBitmapsState.value = state
+    }
+
+    fun setDemoBitmaps(bitmaps : List<Bitmap>){
+        demoBitmaps = bitmaps.map{BeeBitmap(it)}
+    }
 
     fun setBitmapInterval(beeBitmap : BeeBitmap){
         _bitmapInterval.value = beeBitmap
@@ -95,29 +109,4 @@ class BeeViewModel : ViewModel() {
         }
     }
 
-
-//    fun decodeBeeBitmapInterval(takePhoto : () -> Unit){
-//        Log.d("decodeBeeBitmapInterval", "starting decode interval")
-//
-//        val bos = ByteArrayOutputStream()
-//        viewModelScope.launch {
-//            while(intervalCheckedState.value) {
-//                Log.d("decodeBeeBitmapInterval", "will take photo ... ")
-//                takePhoto()
-//                _bitmapInterval.value.bitmap.compress(Bitmap.CompressFormat.PNG, 0, bos)
-//                Log.d("decodeBeeBitmapInterval", "photo taken and compressed")
-//                _bitmapInterval.value.setTag(
-//                    remoteRepository.getTagsByInputStream(
-//                        ByteArrayInputStream(bos.toByteArray()),
-//                        save = false
-//                    )
-//                )
-//                bos.reset()
-//                Log.d("decodeBeeBitmapInterval", "photo scanned")
-//                delay(2500)
-//            }
-//        }
-//        setResetBitmapInterval()
-//        Log.d("decodeBeeBitmapInterval","interval interrupted")
-//    }
 }

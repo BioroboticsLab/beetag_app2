@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
@@ -45,6 +46,7 @@ import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
@@ -52,6 +54,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
@@ -67,11 +70,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.app.ActivityCompat
@@ -94,14 +100,27 @@ class MainActivity : ComponentActivity() {
                     this, CAMERAX_PERMISSIONS, 0
                 )
             }
-            //TODO: remove. Next lines. For testing purpose...
-            for(i in 1..20) {
-                viewModel.onTakePhoto(BitmapFactory.decodeStream(LocalContext.current.assets.open("testset/$i.jpg")))
+
+            //This is loading the demopictures
+            val context = LocalContext.current
+            val images = remember {
+                listOf(
+                    (1..20).map { i ->
+                        BitmapFactory.decodeStream(
+                            context.assets.open("testset/$i.jpg")
+                        )
+                    },
+                    (1..8).map { i ->
+                        BitmapFactory.decodeStream(
+                            context.assets.open("testset_bucket/$i.jpg")
+                        )
+                    }
+                ).flatten()
             }
-            for(i in 1..8) {
-                viewModel.onTakePhoto(BitmapFactory.decodeStream(LocalContext.current.assets.open("testset_bucket/$i.jpg")))
-            }
-//            ContentNavigationDrawer(Modifier.padding(WindowInsets.navigationBars.asPaddingValues()))
+
+            viewModel.setDemoBitmaps(images)
+
+
             ContentNavigationBar(Modifier
                 .padding(WindowInsets.systemBars.asPaddingValues()),
                 viewModel)
@@ -157,7 +176,9 @@ fun ContentNavigationBar(modifier: Modifier = Modifier,viewModel: BeeViewModel =
             }
         }
     ) { contentPadding ->
-        AppNavHost(Modifier.fillMaxSize().padding(bottom = contentPadding.calculateBottomPadding()),navController, startDestination,viewModel)
+        AppNavHost(Modifier
+            .fillMaxSize()
+            .padding(bottom = contentPadding.calculateBottomPadding()),navController, startDestination,viewModel)
     }
 }
 
@@ -247,16 +268,18 @@ fun AppNavHost(
 @Composable
 fun ImageScreen(modifier: Modifier, viewModel : BeeViewModel, navController: NavHostController) {
     val beeBitmaps by viewModel.bitmaps.collectAsState()
+    val demoBitmaps = viewModel.demoBitmaps
+    val showDemoBitmaps by viewModel.showDemoBitmapsState.collectAsState()
     Log.d("ImageScreen","beeBitmapList has ${beeBitmaps.size} elements")
-    val gridState = rememberLazyGridState(beeBitmaps.lastIndex) // as elements are reversed, last is shown initially
+    val gridState = rememberLazyGridState(-1) // as elements are reversed, last is shown initially
     LazyVerticalGrid(
         state = gridState,
         modifier = modifier,
         columns = GridCells.Fixed(2),
-        reverseLayout = true,
+//        reverseLayout = true,
         verticalArrangement = Arrangement.Top
     ){
-        items(beeBitmaps){beeBitmap ->
+        items(if(showDemoBitmaps) (demoBitmaps + beeBitmaps).reversed() else beeBitmaps.reversed()){beeBitmap ->
             Box{
                 Image(
                     modifier = Modifier.clickable {
@@ -275,8 +298,14 @@ fun ImageScreen(modifier: Modifier, viewModel : BeeViewModel, navController: Nav
                     Icon(
                         icon,
                         contentDescription = null,
-                        modifier = Modifier.align(Alignment.TopEnd).padding(15.dp).border(2.dp,color,
-                            RectangleShape).background(Color.LightGray),
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(15.dp)
+                            .border(
+                                2.dp, color,
+                                RectangleShape
+                            )
+                            .background(Color.LightGray),
                         tint = color
                     )
                 }
@@ -287,15 +316,39 @@ fun ImageScreen(modifier: Modifier, viewModel : BeeViewModel, navController: Nav
 
 
 @Composable
-fun SettingsScreen(modifier: Modifier, viewModel: BeeViewModel){
-    var newUrl by remember{ mutableStateOf("http://:8000") }
+fun SettingsScreen(modifier: Modifier, viewModel: BeeViewModel) {
+    var newUrl by remember { mutableStateOf("http://:8000") }
     val currentUrl by viewModel.urlState.collectAsState()
+    val showDemoBitmaps by viewModel.showDemoBitmapsState.collectAsState()
     Column {
-        Text("Current URL: $currentUrl")
-        Row {
-            TextField(newUrl, {text -> newUrl = text})
-            Button({viewModel.setUrl(newUrl)}){Text("Set new URL")}
+        Text(
+            text = "Current URL: $currentUrl",
+            fontSize = 20.sp
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextField(newUrl, { text -> newUrl = text })
+            Button(
+                modifier = Modifier.padding(5.dp),
+                onClick = { viewModel.setUrl(newUrl) }
+            ) {
+                Text("Set new URL")
+            }
         }
+        HorizontalDivider(Modifier.padding(5.dp))
+        Row(verticalAlignment = Alignment.CenterVertically){
+            Text(
+                "Show Demo Images",
+                fontSize = 25.sp
+                )
+            Spacer(Modifier.weight(1f))
+            Switch(
+                modifier = Modifier.padding(5.dp),
+                checked = showDemoBitmaps,
+                onCheckedChange = {viewModel.setShowDemoBitmaps(it)}
+            )
+        }
+
+
     }
 }
 
@@ -345,7 +398,7 @@ fun ImageDetailScreen(modifier: Modifier, viewModel: BeeViewModel = BeeViewModel
                                 )
                                 .clickable {
                                     selectedTagIndex = index
-                                    scope.launch{listState.animateScrollToItem(selectedTagIndex)}
+                                    scope.launch { listState.animateScrollToItem(selectedTagIndex) }
                                     Log.d("Detailview - Overlay", "Clicking detected index $index")
                                 }
                             ) {
@@ -354,7 +407,7 @@ fun ImageDetailScreen(modifier: Modifier, viewModel: BeeViewModel = BeeViewModel
                                         .size(overLaySize.dp)
                                         .border(
                                             2.dp,
-                                            if(selectedTagIndex == index) Color.Cyan else Color.Red,
+                                            if (selectedTagIndex == index) Color.Cyan else Color.Red,
                                             CircleShape
                                         )
                                 ) {
@@ -368,7 +421,9 @@ fun ImageDetailScreen(modifier: Modifier, viewModel: BeeViewModel = BeeViewModel
                             }
                         }
 
-                        Column(Modifier.align(Alignment.TopEnd).padding(15.dp)) {
+                        Column(Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(15.dp)) {
                             IconButton(
                                 onClick = { viewModel.decodeBeeBitmap(beeBitmap) }
                             ) {
@@ -376,8 +431,11 @@ fun ImageDetailScreen(modifier: Modifier, viewModel: BeeViewModel = BeeViewModel
                             }
                             IconButton(
                                 onClick = {
-                                    viewModel.deleteBeeBitmap(beeBitmap)
+                                    if(!viewModel.demoBitmaps.contains(beeBitmap)) {
+                                        viewModel.deleteBeeBitmap(beeBitmap)
+                                    }
                                     onNavigateUp()
+
                                 }
                             ) {
                                 Icon(Icons.Rounded.Delete, "Remove Image")
@@ -404,7 +462,7 @@ fun ImageDetailScreen(modifier: Modifier, viewModel: BeeViewModel = BeeViewModel
                                     .clickable { selectedTagIndex = index }
                                     .fillMaxWidth()
                                     .background(
-                                        color = if(selectedTagIndex == index) Color.Green else Color.White
+                                        color = if (selectedTagIndex == index) Color.Green else Color.White
                                     )
                         ) {
                             Column {
@@ -430,7 +488,9 @@ fun ImageDetailScreen(modifier: Modifier, viewModel: BeeViewModel = BeeViewModel
 
 
 @SuppressLint("ViewModelConstructorInComposable")
+@Preview
 @Composable
 fun Preview() {
     val viewModel = BeeViewModel()
+    SettingsScreen(Modifier.fillMaxSize(), viewModel)
 }
