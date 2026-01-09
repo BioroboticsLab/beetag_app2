@@ -7,7 +7,7 @@ set -e
 eval "$(conda shell.bash hook)"
 
 # Configuration
-ENV_NAME="bachelor"
+ENV_NAME="beesbook"
 PYTHON_VERSION="3.12"
 CUDA_VERSION="12.4.1"  #  should match the versions and be available on https://anaconda.org/nvidia/cuda-toolkit and https://anaconda.org/nvidia/cuda
 CUDA_VERSION_SHORT="${CUDA_VERSION%.*}"  # Short format, e.g., 12.4, for PyTorch compatibility

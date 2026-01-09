@@ -26,7 +26,7 @@ cd project/serverClient
 
 ./installscript.sh
 
-conda activate bachelor
+conda activate beesbook
 
 #to find out what interface-id to bind server to
 ifconfig # will list all network interfaces
